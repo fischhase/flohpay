@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "FlohPay",
+    "slug": "flohpay",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "flohpay",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.flohpay.app",
+      "infoPlist": {
+        "NSPhotoLibraryUsageDescription": "FlohPay speichert dein Logo und Avatar lokal auf dem Gerät.",
+        "NSCameraUsageDescription": "FlohPay kann Fotos für Logo und Avatar aufnehmen."
+      }
+    },
+    "android": {
+      "package": "com.flohpay.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#3EB1E5",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.CAMERA"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#3EB1E5",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "FlohPay speichert dein Logo und Avatar lokal auf dem Gerät.",
+          "cameraPermission": "FlohPay kann Fotos für Logo und Avatar aufnehmen."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {}
+    }
+  }
+}
