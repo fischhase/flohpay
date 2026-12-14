@@ -2,12 +2,19 @@
 
 Native Flohmarkt-Kassen-App (Expo + React Native) für Android und iOS.
 
-## Start (Expo Go)
+## Start (Expo Go / Windows)
+
+On an existing clone, pull the peer-dep fix then install (plain `npm install`, no `--legacy-peer-deps`):
 
 ```bash
+git pull
 npm install
-npx expo start
+npm start
 ```
+
+(`npm start` → `expo start`. Fresh clone: `git clone https://github.com/fischhase/flohpay.git` then `npm install` / `npm start`.)
+
+React / react-dom are pinned to Expo SDK 58’s `19.3.0` (with npm `overrides`) so Windows does not hit ERESOLVE against `react-dom@19.3.1`.
 
 QR-Code mit Expo Go scannen (Android / iPhone).
 
