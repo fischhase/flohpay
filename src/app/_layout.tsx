@@ -2,19 +2,14 @@ import { useEffect } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
+import { useFonts } from 'expo-font'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
-import {
-  Fraunces_700Bold,
-  useFonts as useFraunces,
-} from '@expo-google-fonts/fraunces'
-import {
-  SofiaSans_400Regular,
-  SofiaSans_500Medium,
-  SofiaSans_600SemiBold,
-  SofiaSans_700Bold,
-  useFonts as useSofia,
-} from '@expo-google-fonts/sofia-sans'
+import { Fraunces_700Bold } from '@expo-google-fonts/fraunces/700Bold'
+import { SofiaSans_400Regular } from '@expo-google-fonts/sofia-sans/400Regular'
+import { SofiaSans_500Medium } from '@expo-google-fonts/sofia-sans/500Medium'
+import { SofiaSans_600SemiBold } from '@expo-google-fonts/sofia-sans/600SemiBold'
+import { SofiaSans_700Bold } from '@expo-google-fonts/sofia-sans/700Bold'
 import * as SplashScreen from 'expo-splash-screen'
 import { AppProvider, useApp } from '../context/AppContext'
 import { QrOverlay } from '../components/QrOverlay'
@@ -25,14 +20,13 @@ SplashScreen.preventAutoHideAsync().catch(() => undefined)
 
 function RootInner() {
   const { ready, qrOpen } = useApp()
-  const [frauncesLoaded] = useFraunces({ Fraunces_700Bold })
-  const [sofiaLoaded] = useSofia({
+  const [fontsReady] = useFonts({
+    Fraunces_700Bold,
     SofiaSans_400Regular,
     SofiaSans_500Medium,
     SofiaSans_600SemiBold,
     SofiaSans_700Bold,
   })
-  const fontsReady = frauncesLoaded && sofiaLoaded
 
   useEffect(() => {
     if (ready && fontsReady) {
