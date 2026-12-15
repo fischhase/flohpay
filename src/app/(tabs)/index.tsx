@@ -16,6 +16,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { BrandSkyBackground } from '../../components/BrandSkyBackground'
+import { GestureHintOverlay } from '../../components/GestureHintOverlay'
 import { useApp } from '../../context/AppContext'
 import { parseAmountInput } from '../../lib/money'
 import { isPlausibleIban } from '../../lib/sepa'
@@ -40,6 +41,7 @@ export default function SellScreen() {
     resetSale,
   } = useApp()
   const [pulse, setPulse] = useState(false)
+  const [hintVisible, setHintVisible] = useState(false)
   const translateX = useSharedValue(0)
   const translateY = useSharedValue(0)
 
@@ -51,6 +53,9 @@ export default function SellScreen() {
 
   const wordmarkWidth = width * 0.95
   const wordmarkHeight = wordmarkWidth * (580 / 932)
+
+  const showHint = () => setHintVisible(true)
+  const hideHint = () => setHintVisible(false)
 
   const tryOpen = () => {
     Keyboard.dismiss()
@@ -68,6 +73,9 @@ export default function SellScreen() {
 
   const pan = Gesture.Pan()
     .enabled(!qrOpen)
+    .onBegin(() => {
+      runOnJS(showHint)()
+    })
     .onUpdate((e) => {
       const absX = Math.abs(e.translationX)
       const absY = Math.abs(e.translationY)
@@ -101,6 +109,9 @@ export default function SellScreen() {
         translateX.value = withSpring(0)
         translateY.value = withSpring(0)
       }
+    })
+    .onFinalize(() => {
+      runOnJS(hideHint)()
     })
 
   const animStyle = useAnimatedStyle(() => ({
@@ -166,6 +177,11 @@ export default function SellScreen() {
               Betrag angeben und nach oben wischen
             </Text>
           </View>
+
+          <GestureHintOverlay
+            visible={hintVisible && !qrOpen}
+            hints={[{ direction: 'up', label: 'Code erstellen' }]}
+          />
         </Animated.View>
       </GestureDetector>
     </BrandSkyBackground>

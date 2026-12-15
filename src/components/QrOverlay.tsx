@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import {
   StyleSheet,
   Text,
@@ -20,6 +20,7 @@ import { beneficiaryName } from '../lib/beneficiary'
 import { formatEuro, parseAmountInput } from '../lib/money'
 import { BRAND } from '../types'
 import { BrandSkyBackground } from './BrandSkyBackground'
+import { GestureHintOverlay } from './GestureHintOverlay'
 import { SepaQrCode } from './SepaQrCode'
 
 const brandLogo = require('../../assets/flohpay-brand-logo.png')
@@ -42,6 +43,7 @@ export function QrOverlay() {
   const { settings, amount, purpose, qrOpen, closeQr } = useApp()
   const insets = useSafeAreaInsets()
   const { width, height } = useWindowDimensions()
+  const [hintVisible, setHintVisible] = useState(false)
   const translateX = useSharedValue(0)
   const translateY = useSharedValue(0)
   const logoRotation = useSharedValue(0)
@@ -51,11 +53,15 @@ export function QrOverlay() {
   const tabBarHeight = TAB_BAR_CONTENT + Math.max(insets.bottom, 8)
   const contentHeight = height - tabBarHeight
 
+  const showHint = () => setHintVisible(true)
+  const hideHint = () => setHintVisible(false)
+
   useEffect(() => {
     if (!qrOpen) {
       logoRotation.value = 0
       translateX.value = 0
       translateY.value = 0
+      setHintVisible(false)
       return
     }
     translateX.value = 0
@@ -69,6 +75,9 @@ export function QrOverlay() {
   const cancel = () => closeQr(false)
 
   const pan = Gesture.Pan()
+    .onBegin(() => {
+      runOnJS(showHint)()
+    })
     .onUpdate((e) => {
       const absX = Math.abs(e.translationX)
       const absY = Math.abs(e.translationY)
@@ -76,6 +85,10 @@ export function QrOverlay() {
         translateX.value = e.translationX
         translateY.value = 0
       } else if (e.translationY > 0) {
+        translateY.value = e.translationY
+        translateX.value = 0
+      } else if (e.translationY < 0) {
+        // Allow upward drag feedback; swipe-up also closes as Abschließen
         translateY.value = e.translationY
         translateX.value = 0
       }
@@ -89,12 +102,29 @@ export function QrOverlay() {
       const down =
         (e.translationY > 110 && absY > absX) ||
         (e.velocityY > 800 && Math.abs(e.velocityY) > Math.abs(e.velocityX))
+      const up =
+        (e.translationY < -72 && absY > absX) ||
+        (e.velocityY < -650 && Math.abs(e.velocityY) > Math.abs(e.velocityX))
 
-      if (aside) {
-        const dir = e.translationX === 0 ? (e.velocityX >= 0 ? 1 : -1) : Math.sign(e.translationX)
-        translateX.value = withTiming(dir * (width + 40), { duration: 220 }, () => {
-          runOnJS(finishSale)()
-        })
+      if (aside || up) {
+        // Side swipe (existing) or up (matches ↑ Abschließen hint) → log sale
+        const dir =
+          aside
+            ? e.translationX === 0
+              ? e.velocityX >= 0
+                ? 1
+                : -1
+              : Math.sign(e.translationX)
+            : 0
+        if (aside) {
+          translateX.value = withTiming(dir * (width + 40), { duration: 220 }, () => {
+            runOnJS(finishSale)()
+          })
+        } else {
+          translateY.value = withTiming(-420, { duration: 220 }, () => {
+            runOnJS(finishSale)()
+          })
+        }
       } else if (down) {
         translateY.value = withTiming(420, { duration: 220 }, () => {
           runOnJS(cancel)()
@@ -103,6 +133,9 @@ export function QrOverlay() {
         translateX.value = withSpring(0, { damping: 18, stiffness: 180 })
         translateY.value = withSpring(0, { damping: 18, stiffness: 180 })
       }
+    })
+    .onFinalize(() => {
+      runOnJS(hideHint)()
     })
 
   const animStyle = useAnimatedStyle(() => ({
@@ -167,6 +200,14 @@ export function QrOverlay() {
             <View style={[styles.flipped, { top: nameTop, width }]}>
               <Text style={styles.name}>{name}</Text>
             </View>
+
+            <GestureHintOverlay
+              visible={hintVisible}
+              hints={[
+                { direction: 'up', label: 'Abschließen' },
+                { direction: 'down', label: 'Abbrechen' },
+              ]}
+            />
           </Animated.View>
         </GestureDetector>
       </BrandSkyBackground>
