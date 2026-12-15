@@ -49,6 +49,14 @@
           "photosPermission": "FlohPay speichert dein Logo und Avatar lokal auf dem Gerät.",
           "cameraPermission": "FlohPay kann Fotos für Logo und Avatar aufnehmen."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#3EB1E5",
+          "defaultChannel": "default",
+          "enableRemoteNotifications": true
+        }
       ]
     ],
     "experiments": {

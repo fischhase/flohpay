@@ -12,8 +12,10 @@ import { SofiaSans_600SemiBold } from '@expo-google-fonts/sofia-sans/600SemiBold
 import { SofiaSans_700Bold } from '@expo-google-fonts/sofia-sans/700Bold'
 import * as SplashScreen from 'expo-splash-screen'
 import { AppProvider, useApp } from '../context/AppContext'
+import { MilestoneAlerts } from '../components/MilestoneAlerts'
 import { QrOverlay } from '../components/QrOverlay'
 import { ThemedBackground } from '../components/ThemedBackground'
+import { registerForPushNotificationsAsync } from '../lib/push'
 import { BRAND } from '../types'
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined)
@@ -32,6 +34,11 @@ function RootInner() {
     if (ready && fontsReady) {
       SplashScreen.hideAsync().catch(() => undefined)
     }
+  }, [ready, fontsReady])
+
+  useEffect(() => {
+    if (!ready || !fontsReady) return
+    void registerForPushNotificationsAsync()
   }, [ready, fontsReady])
 
   if (!ready || !fontsReady) {
@@ -58,6 +65,7 @@ function RootInner() {
           contentStyle: { backgroundColor: 'transparent' },
         }}
       />
+      <MilestoneAlerts />
       {qrOpen ? <QrOverlay /> : null}
     </ThemedBackground>
   )

@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { resetMilestoneDismissed } from '../lib/milestones'
 import {
   createSale,
   loadSales,
@@ -88,6 +89,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const clearAllSales = useCallback(() => {
     setSales([])
     void saveSales([])
+    void resetMilestoneDismissed()
   }, [])
 
   const openQr = useCallback(() => setQrOpen(true), [])

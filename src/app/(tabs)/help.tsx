@@ -1,9 +1,26 @@
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useState } from 'react'
+import {
+  Alert,
+  Linking,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
+import * as Clipboard from 'expo-clipboard'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { buildDonateHumanText, TELLURION_DONATE } from '../../lib/donate'
+import { formatIbanDisplay } from '../../lib/sepa'
 import { Font } from '../../theme/fonts'
 import { BRAND } from '../../types'
 
 const FAQS: { q: string; a: string }[] = [
+  {
+    q: 'Wie bediene ich FlohPay?',
+    a: 'Betrag eingeben und nach oben wischen öffnet den QR. Seitlich oder nach oben auf dem QR schließt den Verkauf ab; nach unten bricht ab, ohne ihn zu speichern.',
+  },
   {
     q: 'Braucht der Käufer eine FlohPay-App?',
     a: 'Nein. Der Käufer scannt den SEPA-QR einfach mit der Banking-App und bestätigt die Überweisung.',
@@ -24,14 +41,32 @@ const FAQS: { q: string; a: string }[] = [
     q: 'Funktioniert das nur in Deutschland?',
     a: 'Der QR folgt dem EPC SEPA-Standard (EPC069-12). Er funktioniert mit SEPA-fähigen Banking-Apps im Euroraum — vorausgesetzt, die App des Käufers unterstützt SEPA-QR.',
   },
-  {
-    q: 'Wie bediene ich Verkaufen und QR?',
-    a: 'Betrag eingeben und nach oben wischen öffnet den QR. Seitlich oder nach oben auf dem QR schließt den Verkauf ab; nach unten bricht ab, ohne ihn zu speichern.',
-  },
 ]
 
 export default function HelpScreen() {
   const insets = useSafeAreaInsets()
+  const [copied, setCopied] = useState(false)
+
+  const shareDonate = async () => {
+    try {
+      await Share.share({
+        message: buildDonateHumanText(),
+        title: 'FlohPay unterstützen',
+      })
+    } catch {
+      // dismissed
+    }
+  }
+
+  const copyDonate = async () => {
+    await Clipboard.setStringAsync(buildDonateHumanText())
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+    Alert.alert(
+      'Kopiert',
+      'Überweisungsdaten und EPC-Text sind in der Zwischenablage — in der Banking-App einfügen.',
+    )
+  }
 
   return (
     <ScrollView
@@ -51,6 +86,28 @@ export default function HelpScreen() {
         kein FlohPay-Konto. Verkäufe kannst du im Kassenbuch lokal nachhalten.
       </Text>
 
+      <Text style={styles.section}>App unterstützen</Text>
+      <Text style={styles.body}>
+        FlohPay ist kostenlos. Wenn du magst, kannst du Tellurion per SEPA unterstützen —
+        auf demselben Gerät: Daten teilen oder in die Zwischenablage kopieren und in der
+        Banking-App einfügen (kein QR).
+      </Text>
+      <Text style={styles.donateMeta}>
+        Empfänger: {TELLURION_DONATE.accountHolder}
+        {'\n'}
+        IBAN: {formatIbanDisplay(TELLURION_DONATE.iban)}
+        {'\n'}
+        Zweck: {TELLURION_DONATE.purpose}
+      </Text>
+      <View style={styles.donateRow}>
+        <Pressable style={[styles.secondaryBtn, styles.donateBtn]} onPress={() => void shareDonate()}>
+          <Text style={styles.secondaryBtnText}>Teilen</Text>
+        </Pressable>
+        <Pressable style={[styles.secondaryBtn, styles.donateBtn]} onPress={() => void copyDonate()}>
+          <Text style={styles.secondaryBtnText}>{copied ? 'Kopiert' : 'Kopieren'}</Text>
+        </Pressable>
+      </View>
+
       <Text style={styles.section}>Häufige Fragen</Text>
       {FAQS.map((item) => (
         <View key={item.q} style={styles.faq}>
@@ -62,12 +119,12 @@ export default function HelpScreen() {
       <Text style={styles.section}>Kontakt</Text>
       <Text style={styles.body}>Fragen oder Feedback? Schreib uns per E-Mail.</Text>
       <Pressable
-        style={styles.mailBtn}
+        style={styles.secondaryBtn}
         onPress={() => void Linking.openURL('mailto:support@tellurion.de')}
         accessibilityRole="link"
         accessibilityLabel="E-Mail an support@tellurion.de"
       >
-        <Text style={styles.mailBtnText}>support@tellurion.de</Text>
+        <Text style={styles.secondaryBtnText}>support@tellurion.de</Text>
       </Pressable>
     </ScrollView>
   )
@@ -108,6 +165,29 @@ const styles = StyleSheet.create({
     lineHeight: 24,
     color: BRAND.deep,
   },
+  donateMeta: {
+    marginTop: 10,
+    fontFamily: Font.regular,
+    fontSize: 14,
+    lineHeight: 22,
+    color: 'rgba(11,58,79,0.78)',
+  },
+  donateRow: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  donateBtn: { flex: 1 },
+  secondaryBtn: {
+    marginTop: 12,
+    minHeight: 48,
+    borderRadius: 999,
+    backgroundColor: tintFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  secondaryBtnText: {
+    fontFamily: Font.semiBold,
+    fontSize: 15,
+    color: BRAND.deep,
+  },
   faq: {
     marginBottom: 14,
     paddingBottom: 14,
@@ -125,19 +205,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: 'rgba(11,58,79,0.78)',
-  },
-  mailBtn: {
-    marginTop: 12,
-    minHeight: 48,
-    borderRadius: 999,
-    backgroundColor: tintFill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 16,
-  },
-  mailBtnText: {
-    fontFamily: Font.semiBold,
-    fontSize: 15,
-    color: BRAND.deep,
   },
 })

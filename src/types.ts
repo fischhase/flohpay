@@ -28,6 +28,8 @@ export interface Sale {
 export const STORAGE_KEYS = {
   settings: 'flohpay.settings.v1',
   sales: 'flohpay.sales.v1',
+  milestones: 'flohpay.milestones.v1',
+  expoPushToken: 'flohpay.expoPushToken.v1',
 } as const
 
 export const BRAND = {
