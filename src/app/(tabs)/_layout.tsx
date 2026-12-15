@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Tabs } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { CoinsIcon, ListIcon, SettingsIcon } from '../../components/TabBarIcons'
+import { CoinsIcon, HelpIcon, ListIcon, SettingsIcon } from '../../components/TabBarIcons'
 import { BRAND } from '../../types'
 
 function TabIconWrap({ children }: { children: ReactNode }) {
@@ -66,6 +66,18 @@ export default function TabsLayout() {
             </TabIconWrap>
           ),
           tabBarAccessibilityLabel: 'Einstellungen',
+        }}
+      />
+      <Tabs.Screen
+        name="help"
+        options={{
+          title: 'Hilfe',
+          tabBarIcon: () => (
+            <TabIconWrap>
+              <HelpIcon />
+            </TabIconWrap>
+          ),
+          tabBarAccessibilityLabel: 'Hilfe',
         }}
       />
     </Tabs>

@@ -46,3 +46,24 @@ export function SettingsIcon({ size = 26 }: { size?: number }) {
     </Svg>
   )
 }
+
+/** Box with question mark — Hilfe tab */
+export function HelpIcon({ size = 26 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 28 28" fill="none">
+      <Path
+        d="M7 6.5h14a2 2 0 012 2v11a2 2 0 01-2 2H7a2 2 0 01-2-2v-11a2 2 0 012-2z"
+        stroke={ICON}
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M11.2 11.2c0-1.5 1.2-2.6 2.8-2.6s2.8 1.1 2.8 2.6c0 1.2-.7 1.9-1.6 2.4-.7.4-1.2.8-1.2 1.7"
+        stroke={ICON}
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <Circle cx="14" cy="19.2" r="1.15" fill={ICON} />
+    </Svg>
+  )
+}

@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
     width: 88,
     height: 88,
     borderRadius: 44,
-    borderWidth: 5,
+    borderWidth: 3,
     borderColor: BRAND.white,
     backgroundColor: 'rgba(255,255,255,0.55)',
     overflow: 'hidden',

@@ -1,5 +1,9 @@
 export function parseAmountInput(raw: string): number | null {
-  const normalized = raw.trim().replace(/\s/g, '').replace(',', '.')
+  const normalized = raw
+    .trim()
+    .replace(/\s/g, '')
+    .replace(/€/g, '')
+    .replace(',', '.')
   if (!normalized) return null
   const n = Number(normalized)
   if (!Number.isFinite(n) || n < 0) return null

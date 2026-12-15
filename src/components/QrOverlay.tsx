@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
     width: AVATAR,
     height: AVATAR,
     borderRadius: AVATAR / 2,
-    borderWidth: 5,
+    borderWidth: 3,
     borderColor: BRAND.white,
     backgroundColor: BRAND.cerulean,
   },

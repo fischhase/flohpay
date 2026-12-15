@@ -166,15 +166,20 @@ export default function SellScreen() {
             ) : null}
 
             <View style={styles.fields}>
-              <TextInput
-                style={styles.amount}
-                value={amount}
-                onChangeText={setAmount}
-                keyboardType="decimal-pad"
-                placeholder="0,00 €"
-                placeholderTextColor="rgba(11,58,79,0.35)"
-                accessibilityLabel="Betrag in Euro"
-              />
+              <View style={styles.amountRow}>
+                <TextInput
+                  style={styles.amount}
+                  value={amount}
+                  onChangeText={(raw) =>
+                    setAmount(raw.replace(/\s*€\s*/g, '').replace(/[^\d.,]/g, ''))
+                  }
+                  keyboardType="decimal-pad"
+                  placeholder="0,00"
+                  placeholderTextColor="rgba(11,58,79,0.35)"
+                  accessibilityLabel="Betrag in Euro"
+                />
+                <Text style={styles.amountEuro}>€</Text>
+              </View>
 
               <View style={styles.purposeBox}>
                 <Text style={styles.purposeLabel}>Verwendungszweck</Text>
@@ -217,6 +222,8 @@ const styles = StyleSheet.create({
     height: LOGO_SIZE,
     borderRadius: LOGO_SIZE / 2,
     backgroundColor: BRAND.cerulean,
+    borderWidth: 2,
+    borderColor: BRAND.white,
     zIndex: 2,
   },
   body: {
@@ -250,17 +257,32 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: 18,
   },
-  amount: {
+  amountRow: {
     minHeight: 56,
     borderRadius: 8,
     paddingHorizontal: 16,
     backgroundColor: BRAND.white,
     borderWidth: 1.5,
     borderColor: BRAND.deep,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  amount: {
+    minWidth: 72,
+    maxWidth: '78%',
     color: BRAND.deep,
     fontFamily: Font.semiBold,
     fontSize: 28,
-    textAlign: 'center',
+    textAlign: 'right',
+    paddingVertical: 10,
+  },
+  amountEuro: {
+    fontFamily: Font.semiBold,
+    fontSize: 28,
+    color: BRAND.deep,
+    lineHeight: 34,
   },
   purposeBox: {
     minHeight: 110,
