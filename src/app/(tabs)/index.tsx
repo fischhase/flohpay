@@ -5,6 +5,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native'
 import Animated, {
@@ -14,17 +15,20 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { BrandSkyBackground } from '../../components/BrandSkyBackground'
 import { useApp } from '../../context/AppContext'
 import { parseAmountInput } from '../../lib/money'
 import { isPlausibleIban } from '../../lib/sepa'
 import { BRAND } from '../../types'
 
-const wordmark = require('../../../assets/flohpay-wordmark.jpg')
+const wordmark = require('../../../assets/flohpay-wordmark.png')
 const brandLogo = require('../../../assets/flohpay-brand-logo.png')
 
+const LOGO_TOP = 80
+const LOGO_SIZE = 44
+
 export default function SellScreen() {
-  const insets = useSafeAreaInsets()
+  const { width } = useWindowDimensions()
   const {
     settings,
     amount,
@@ -44,6 +48,9 @@ export default function SellScreen() {
     isPlausibleIban(settings.iban) &&
     (settings.accountHolder.trim() || settings.sellerName.trim()) &&
     amountValue > 0
+
+  const wordmarkWidth = width * 0.95
+  const wordmarkHeight = wordmarkWidth * (580 / 932)
 
   const tryOpen = () => {
     Keyboard.dismiss()
@@ -104,92 +111,93 @@ export default function SellScreen() {
   }))
 
   return (
-    <GestureDetector gesture={pan}>
-      <Animated.View
-        style={[
-          styles.screen,
-          { paddingTop: insets.top + 12, paddingBottom: 12 },
-          animStyle,
-        ]}
-      >
-        <View style={styles.hero}>
-          <Image source={brandLogo} style={styles.brandMark} accessibilityIgnoresInvertColors />
+    <BrandSkyBackground>
+      <GestureDetector gesture={pan}>
+        <Animated.View style={[styles.screen, animStyle]}>
           <Image
-            source={wordmark}
-            style={styles.wordmark}
-            resizeMode="contain"
-            accessibilityLabel="FlohPay"
+            source={brandLogo}
+            style={styles.brandMark}
+            accessibilityIgnoresInvertColors
           />
-        </View>
 
-        {settings.isDemoData ? (
-          <View style={styles.demoBanner}>
-            <Text style={styles.demoText}>
-              Beispieldaten aktiv — bitte in den Einstellungen ersetzen.
+          <View style={styles.body}>
+            <Image
+              source={wordmark}
+              style={{ width: wordmarkWidth, height: wordmarkHeight, alignSelf: 'center' }}
+              resizeMode="contain"
+              accessibilityLabel="FlohPay"
+            />
+
+            {settings.isDemoData ? (
+              <View style={styles.demoBanner}>
+                <Text style={styles.demoText}>
+                  Beispieldaten aktiv — bitte in den Einstellungen ersetzen.
+                </Text>
+              </View>
+            ) : null}
+
+            <View style={styles.fields}>
+              <TextInput
+                style={styles.amount}
+                value={amount}
+                onChangeText={setAmount}
+                keyboardType="decimal-pad"
+                placeholder="0,00 €"
+                placeholderTextColor="rgba(11,58,79,0.35)"
+                accessibilityLabel="Betrag in Euro"
+              />
+
+              <View style={styles.purposeBox}>
+                <Text style={styles.purposeLabel}>Verwendungszweck</Text>
+                <TextInput
+                  style={styles.purposeInput}
+                  value={purpose}
+                  onChangeText={setPurpose}
+                  maxLength={140}
+                  multiline
+                  placeholder="…"
+                  placeholderTextColor="rgba(11,58,79,0.3)"
+                  accessibilityLabel="Verwendungszweck"
+                />
+              </View>
+            </View>
+
+            <Text style={[styles.hint, pulse && styles.hintPulse]}>
+              Betrag angeben und nach oben wischen
             </Text>
           </View>
-        ) : null}
-
-        <View style={styles.fields}>
-          <TextInput
-            style={styles.amount}
-            value={amount}
-            onChangeText={setAmount}
-            keyboardType="decimal-pad"
-            placeholder="0,00 €"
-            placeholderTextColor="rgba(11,58,79,0.35)"
-            accessibilityLabel="Betrag in Euro"
-          />
-
-          <View style={styles.purposeBox}>
-            <Text style={styles.purposeLabel}>Verwendungszweck</Text>
-            <TextInput
-              style={styles.purposeInput}
-              value={purpose}
-              onChangeText={setPurpose}
-              maxLength={140}
-              multiline
-              placeholder="…"
-              placeholderTextColor="rgba(11,58,79,0.3)"
-              accessibilityLabel="Verwendungszweck"
-            />
-          </View>
-        </View>
-
-        <Text style={[styles.hint, pulse && styles.hintPulse]}>
-          {ready
-            ? 'Nach oben wischen → QR · Seitlich → nächster Verkauf'
-            : 'IBAN & Betrag setzen, dann nach oben wischen'}
-        </Text>
-      </Animated.View>
-    </GestureDetector>
+        </Animated.View>
+      </GestureDetector>
+    </BrandSkyBackground>
   )
 }
 
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    paddingHorizontal: 28,
-    justifyContent: 'center',
-  },
-  hero: {
-    alignItems: 'center',
-    marginBottom: 28,
   },
   brandMark: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    marginBottom: 10,
+    position: 'absolute',
+    top: LOGO_TOP,
+    alignSelf: 'center',
+    left: '50%',
+    marginLeft: -LOGO_SIZE / 2,
+    width: LOGO_SIZE,
+    height: LOGO_SIZE,
+    borderRadius: LOGO_SIZE / 2,
     backgroundColor: BRAND.cerulean,
+    zIndex: 2,
   },
-  wordmark: {
-    width: '100%',
-    maxWidth: 300,
-    height: 88,
+  body: {
+    flex: 1,
+    paddingHorizontal: 10,
+    paddingTop: LOGO_TOP + LOGO_SIZE + 16,
+    paddingBottom: 16,
+    justifyContent: 'center',
+    gap: 18,
   },
   demoBanner: {
-    marginBottom: 16,
+    marginHorizontal: 18,
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 12,
@@ -209,6 +217,7 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 360,
     alignSelf: 'center',
+    paddingHorizontal: 18,
   },
   amount: {
     minHeight: 56,
@@ -248,13 +257,14 @@ const styles = StyleSheet.create({
     padding: 0,
   },
   hint: {
-    marginTop: 22,
+    marginTop: 8,
     textAlign: 'center',
     color: BRAND.deep,
     opacity: 0.75,
     fontFamily: 'Sora_400Regular',
     fontSize: 13,
     lineHeight: 18,
+    paddingHorizontal: 24,
   },
   hintPulse: { opacity: 1, color: '#8B2E1F' },
 })

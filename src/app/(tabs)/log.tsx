@@ -35,7 +35,7 @@ export default function LogScreen() {
         contentContainerStyle={{ paddingBottom: 24 }}
         ListEmptyComponent={
           <Text style={styles.empty}>
-            Noch keine Verkäufe heute. Tippe einen Betrag und wische nach oben zum QR.
+            Noch keine Verkäufe heute. Betrag angeben und nach oben wischen.
           </Text>
         }
         renderItem={({ item }) => (
