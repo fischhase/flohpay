@@ -1,5 +1,6 @@
 import { Image } from 'react-native'
 import QRCode from 'react-native-qrcode-svg'
+import { beneficiaryName } from '../lib/beneficiary'
 import { buildSepaPayload } from '../lib/sepa'
 import type { Settings } from '../types'
 
@@ -13,8 +14,7 @@ interface Props {
 }
 
 export function SepaQrCode({ settings, amount, purpose, size = 260 }: Props) {
-  const beneficiary =
-    settings.accountHolder.trim() || settings.sellerName.trim() || 'Verkäufer'
+  const beneficiary = beneficiaryName(settings, 'Verkäufer')
   const payload = buildSepaPayload({
     name: beneficiary,
     iban: settings.iban,

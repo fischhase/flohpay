@@ -29,6 +29,8 @@ interface AppContextValue {
   qrOpen: boolean
   openQr: () => void
   closeQr: (logSale: boolean) => void
+  /** Clear amount and restore purposeTemplate for the next sale. */
+  resetSale: () => void
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
@@ -75,6 +77,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const openQr = useCallback(() => setQrOpen(true), [])
 
+  const resetSale = useCallback(() => {
+    setAmount('')
+    setPurpose(settings.purposeTemplate)
+  }, [settings.purposeTemplate])
+
   const closeQr = useCallback(
     (logSale: boolean) => {
       if (logSale) {
@@ -110,6 +117,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       qrOpen,
       openQr,
       closeQr,
+      resetSale,
     }),
     [
       ready,
@@ -122,6 +130,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       qrOpen,
       openQr,
       closeQr,
+      resetSale,
     ],
   )
 

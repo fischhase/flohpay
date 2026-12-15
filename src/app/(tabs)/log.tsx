@@ -35,7 +35,7 @@ export default function LogScreen() {
         contentContainerStyle={{ paddingBottom: 24 }}
         ListEmptyComponent={
           <Text style={styles.empty}>
-            Noch keine Verkäufe heute. Tippe einen Betrag und wische zum QR.
+            Noch keine Verkäufe heute. Tippe einen Betrag und wische nach oben zum QR.
           </Text>
         }
         renderItem={({ item }) => (
@@ -59,39 +59,39 @@ const styles = StyleSheet.create({
     fontSize: 12,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
-    color: BRAND.white,
+    color: BRAND.deep,
     opacity: 0.85,
   },
   title: {
     marginTop: 4,
     fontFamily: 'Fraunces_700Bold',
     fontSize: 30,
-    color: BRAND.white,
+    color: BRAND.deep,
   },
   sub: {
     marginTop: 6,
     marginBottom: 16,
     fontFamily: 'Sora_400Regular',
-    color: 'rgba(255,255,255,0.75)',
+    color: 'rgba(11,58,79,0.72)',
   },
   summary: { flexDirection: 'row', gap: 18, marginBottom: 8 },
   summaryItem: {
     flex: 1,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(255,255,255,0.25)',
+    borderTopColor: 'rgba(11,58,79,0.25)',
     paddingTop: 10,
   },
   summaryLabel: {
     fontFamily: 'Sora_600SemiBold',
     fontSize: 12,
     textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.65)',
+    color: 'rgba(11,58,79,0.65)',
   },
   summaryValue: {
     marginTop: 4,
     fontFamily: 'Fraunces_700Bold',
     fontSize: 28,
-    color: BRAND.white,
+    color: BRAND.deep,
   },
   row: {
     flexDirection: 'row',
@@ -99,20 +99,20 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(255,255,255,0.18)',
+    borderBottomColor: 'rgba(11,58,79,0.18)',
     gap: 12,
   },
-  amount: { fontFamily: 'Sora_700Bold', color: BRAND.white, fontSize: 16 },
+  amount: { fontFamily: 'Sora_700Bold', color: BRAND.deep, fontSize: 16 },
   purpose: {
     marginTop: 2,
     fontFamily: 'Sora_400Regular',
-    color: 'rgba(255,255,255,0.7)',
+    color: 'rgba(11,58,79,0.7)',
   },
-  time: { fontFamily: 'Sora_400Regular', color: 'rgba(255,255,255,0.55)' },
+  time: { fontFamily: 'Sora_400Regular', color: 'rgba(11,58,79,0.55)' },
   empty: {
     marginTop: 20,
     fontFamily: 'Sora_400Regular',
-    color: 'rgba(255,255,255,0.75)',
+    color: 'rgba(11,58,79,0.75)',
     lineHeight: 22,
   },
 })

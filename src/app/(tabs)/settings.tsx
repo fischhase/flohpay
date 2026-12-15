@@ -15,11 +15,11 @@ import { useApp } from '../../context/AppContext'
 import { formatIbanDisplay } from '../../lib/sepa'
 import { BRAND, DEMO_SETTINGS, type Settings } from '../../types'
 
-const BG_PRESETS = ['#3EB1E5', '#0B3A4F', '#1677A0', '#1FA6A0', '#2B6CB0', '#0F766E']
+const BG_PRESETS = ['#A8D1E7', '#3EB1E5', '#0B3A4F', '#1677A0', '#1FA6A0', '#2B6CB0']
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets()
-  const { settings, setSettings, patchSettings, setPurpose } = useApp()
+  const { settings, setSettings, setPurpose } = useApp()
   const [customColor, setCustomColor] = useState(settings.theme.backgroundColor)
 
   const update = (partial: Partial<Settings>, clearDemo = true) => {
@@ -92,7 +92,7 @@ export default function SettingsScreen() {
         value={settings.sellerName}
         onChangeText={(sellerName) => update({ sellerName })}
         placeholder="Name"
-        placeholderTextColor="rgba(255,255,255,0.35)"
+        placeholderTextColor="rgba(11,58,79,0.35)"
       />
 
       <FieldLabel>Kontoinhaber (falls anders)</FieldLabel>
@@ -101,7 +101,7 @@ export default function SettingsScreen() {
         value={settings.accountHolder}
         onChangeText={(accountHolder) => update({ accountHolder })}
         placeholder="Optional"
-        placeholderTextColor="rgba(255,255,255,0.35)"
+        placeholderTextColor="rgba(11,58,79,0.35)"
       />
 
       <FieldLabel>IBAN</FieldLabel>
@@ -114,7 +114,7 @@ export default function SettingsScreen() {
           update({ iban: formatIbanDisplay(raw.replace(/[^a-zA-Z0-9]/g, '')) })
         }
         placeholder="DE00 …"
-        placeholderTextColor="rgba(255,255,255,0.35)"
+        placeholderTextColor="rgba(11,58,79,0.35)"
       />
 
       <FieldLabel>Vorlage Verwendungszweck</FieldLabel>
@@ -201,7 +201,7 @@ export default function SettingsScreen() {
           }
         }}
         placeholder="#3EB1E5"
-        placeholderTextColor="rgba(255,255,255,0.35)"
+        placeholderTextColor="rgba(11,58,79,0.35)"
       />
 
       <Text style={[styles.themeHint, { marginTop: 12 }]}>Hintergrundbild</Text>
@@ -260,30 +260,30 @@ const styles = StyleSheet.create({
     fontSize: 12,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
-    color: BRAND.white,
+    color: BRAND.deep,
     opacity: 0.85,
   },
   title: {
     marginTop: 4,
     fontFamily: 'Fraunces_700Bold',
     fontSize: 30,
-    color: BRAND.white,
+    color: BRAND.deep,
   },
   sub: {
     marginTop: 6,
     marginBottom: 14,
     fontFamily: 'Sora_400Regular',
-    color: 'rgba(255,255,255,0.75)',
+    color: 'rgba(11,58,79,0.72)',
   },
   demoBanner: {
     marginBottom: 12,
     padding: 10,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: 'rgba(255,255,255,0.55)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
+    borderColor: BRAND.deep,
   },
-  demoText: { color: BRAND.white, fontFamily: 'Sora_600SemiBold', fontSize: 13 },
+  demoText: { color: BRAND.deep, fontFamily: 'Sora_600SemiBold', fontSize: 13 },
   label: {
     marginTop: 12,
     marginBottom: 6,
@@ -291,14 +291,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     letterSpacing: 0.5,
     textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.7)',
+    color: 'rgba(11,58,79,0.7)',
   },
   input: {
     minHeight: 48,
     borderRadius: 14,
     paddingHorizontal: 14,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    color: BRAND.white,
+    backgroundColor: BRAND.white,
+    borderWidth: 1.5,
+    borderColor: BRAND.deep,
+    color: BRAND.deep,
     fontFamily: 'Sora_400Regular',
     fontSize: 16,
   },
@@ -309,33 +311,35 @@ const styles = StyleSheet.create({
     fontSize: 13,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
-    color: BRAND.white,
+    color: BRAND.deep,
   },
   row: { flexDirection: 'row', gap: 8, marginBottom: 10 },
   choice: {
     flex: 1,
     minHeight: 44,
     borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.25)',
+    borderWidth: 1.5,
+    borderColor: BRAND.deep,
+    backgroundColor: 'rgba(255,255,255,0.45)',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
-  choiceActive: { backgroundColor: BRAND.white, borderColor: BRAND.white },
-  choiceText: { color: BRAND.white, fontFamily: 'Sora_600SemiBold', fontSize: 13 },
-  choiceTextActive: { color: BRAND.deep },
+  choiceActive: { backgroundColor: BRAND.deep, borderColor: BRAND.deep },
+  choiceText: { color: BRAND.deep, fontFamily: 'Sora_600SemiBold', fontSize: 13 },
+  choiceTextActive: { color: BRAND.white },
   fileBtn: {
     minHeight: 48,
     borderRadius: 999,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: 'rgba(255,255,255,0.35)',
+    borderColor: BRAND.deep,
+    backgroundColor: 'rgba(255,255,255,0.45)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
   },
-  fileBtnText: { color: BRAND.white, fontFamily: 'Sora_600SemiBold' },
+  fileBtnText: { color: BRAND.deep, fontFamily: 'Sora_600SemiBold' },
   logoPreview: {
     width: 64,
     height: 64,
@@ -346,17 +350,17 @@ const styles = StyleSheet.create({
   avatarRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
   avatar: { width: 56, height: 56, borderRadius: 28 },
   link: {
-    color: BRAND.white,
+    color: BRAND.deep,
     fontFamily: 'Sora_600SemiBold',
     textDecorationLine: 'underline',
     marginTop: 6,
   },
   themeHint: {
     fontFamily: 'Sora_400Regular',
-    color: 'rgba(255,255,255,0.75)',
+    color: 'rgba(11,58,79,0.72)',
     marginBottom: 8,
   },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 8 },
   swatch: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: 'transparent' },
-  swatchActive: { borderColor: BRAND.white },
+  swatchActive: { borderColor: BRAND.deep },
 })

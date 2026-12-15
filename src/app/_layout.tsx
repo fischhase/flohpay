@@ -1,4 +1,3 @@
-import 'react-native-gesture-handler'
 import { useEffect } from 'react'
 import { ActivityIndicator, View } from 'react-native'
 import { Stack } from 'expo-router'
@@ -43,17 +42,17 @@ function RootInner() {
           flex: 1,
           alignItems: 'center',
           justifyContent: 'center',
-          backgroundColor: BRAND.cerulean,
+          backgroundColor: BRAND.sky,
         }}
       >
-        <ActivityIndicator color={BRAND.white} size="large" />
+        <ActivityIndicator color={BRAND.deep} size="large" />
       </View>
     )
   }
 
   return (
     <ThemedBackground>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Stack
         screenOptions={{
           headerShown: false,

@@ -1,12 +1,13 @@
-import { useEffect } from 'react'
 import {
   Image,
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native'
 import Animated, {
+  FadeIn,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
@@ -16,164 +17,176 @@ import Animated, {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useApp } from '../context/AppContext'
+import { beneficiaryName } from '../lib/beneficiary'
 import { formatEuro, parseAmountInput } from '../lib/money'
 import { BRAND } from '../types'
 import { SepaQrCode } from './SepaQrCode'
 
+const brandLogo = require('../../assets/flohpay-brand-logo.png')
+
+/** Approximate tab bar content height (icons + padding); safe area added separately. */
+const TAB_BAR_CONTENT = 62
+
 export function QrOverlay() {
   const { settings, amount, purpose, qrOpen, closeQr } = useApp()
   const insets = useSafeAreaInsets()
+  const { width } = useWindowDimensions()
   const translateX = useSharedValue(0)
-  const opacity = useSharedValue(0)
-
-  useEffect(() => {
-    if (qrOpen) {
-      translateX.value = 80
-      opacity.value = 0
-      translateX.value = withSpring(0, { damping: 18, stiffness: 160 })
-      opacity.value = withTiming(1, { duration: 220 })
-    }
-  }, [qrOpen, opacity, translateX])
+  const translateY = useSharedValue(0)
 
   const amountValue = parseAmountInput(amount) ?? 0
-  const name = settings.sellerName.trim() || 'FlohPay'
+  const name = beneficiaryName(settings)
+  const tabBarHeight = TAB_BAR_CONTENT + Math.max(insets.bottom, 8)
 
   const finishSale = () => closeQr(true)
   const cancel = () => closeQr(false)
 
   const pan = Gesture.Pan()
-    .activeOffsetX(20)
-    .failOffsetY([-24, 24])
     .onUpdate((e) => {
-      if (e.translationX > 0) translateX.value = e.translationX
+      const absX = Math.abs(e.translationX)
+      const absY = Math.abs(e.translationY)
+      if (absX >= absY) {
+        translateX.value = e.translationX
+        translateY.value = 0
+      } else if (e.translationY > 0) {
+        translateY.value = e.translationY
+        translateX.value = 0
+      }
     })
     .onEnd((e) => {
-      if (e.translationX > 90 || e.velocityX > 700) {
-        translateX.value = withTiming(420, { duration: 220 }, () => {
+      const absX = Math.abs(e.translationX)
+      const absY = Math.abs(e.translationY)
+      const aside =
+        (absX > 90 && absX > absY) ||
+        (Math.abs(e.velocityX) > 700 && Math.abs(e.velocityX) > Math.abs(e.velocityY))
+      const down =
+        (e.translationY > 110 && absY > absX) ||
+        (e.velocityY > 800 && Math.abs(e.velocityY) > Math.abs(e.velocityX))
+
+      if (aside) {
+        const dir = e.translationX === 0 ? (e.velocityX >= 0 ? 1 : -1) : Math.sign(e.translationX)
+        translateX.value = withTiming(dir * (width + 40), { duration: 220 }, () => {
           runOnJS(finishSale)()
+        })
+      } else if (down) {
+        translateY.value = withTiming(420, { duration: 220 }, () => {
+          runOnJS(cancel)()
         })
       } else {
         translateX.value = withSpring(0, { damping: 18, stiffness: 180 })
+        translateY.value = withSpring(0, { damping: 18, stiffness: 180 })
       }
     })
 
   const animStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.value }],
-    opacity: opacity.value,
+    transform: [{ translateX: translateX.value }, { translateY: translateY.value }],
   }))
 
   if (!qrOpen) return null
 
   return (
-    <View style={[styles.layer, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 12 }]}>
+    <View style={[styles.layer, { bottom: tabBarHeight }]} pointerEvents="box-none">
       <GestureDetector gesture={pan}>
-        <Animated.View style={[styles.panel, animStyle]}>
-          <View style={styles.sellerRow}>
-            <View style={styles.avatar}>
-              {settings.avatarUri ? (
-                <Image source={{ uri: settings.avatarUri }} style={styles.avatarImg} />
-              ) : (
-                <Text style={styles.avatarText}>{initials(name)}</Text>
-              )}
+        <Animated.View entering={FadeIn.duration(220)} style={[styles.panel, animStyle]}>
+          {/* Buyer-facing block: rotated 180°; seller reads it upside-down across the table. */}
+          <View style={styles.buyerFacing}>
+            <Image source={brandLogo} style={styles.logo} accessibilityIgnoresInvertColors />
+            <Text style={styles.purposeLabel}>Verwendungszweck</Text>
+            {purpose.trim() ? <Text style={styles.purposeValue}>{purpose.trim()}</Text> : null}
+
+            <View style={styles.qrFrame}>
+              <SepaQrCode settings={settings} amount={amountValue} purpose={purpose} size={240} />
             </View>
-            <View>
-              <Text style={styles.sellerName}>{name}</Text>
-              <Text style={styles.sellerMeta}>{formatEuro(amountValue)}</Text>
-            </View>
+
+            <Text style={styles.amount}>{formatEuro(amountValue)}</Text>
+            <Text style={styles.name}>{name}</Text>
           </View>
 
-          <View style={styles.qrWrap}>
-            <SepaQrCode settings={settings} amount={amountValue} purpose={purpose} size={268} />
-            <Text style={styles.purpose}>{purpose || '—'}</Text>
-          </View>
-
-          <Text style={styles.hint}>Nach rechts wischen → Verkauf speichern</Text>
-          <View style={styles.actions}>
-            <Pressable style={styles.ghost} onPress={cancel} accessibilityRole="button">
-              <Text style={styles.ghostText}>Abbrechen</Text>
-            </Pressable>
-            <Pressable style={styles.primary} onPress={finishSale} accessibilityRole="button">
-              <Text style={styles.primaryText}>Verkauf speichern</Text>
-            </Pressable>
-          </View>
+          <Pressable
+            style={styles.cancelHit}
+            onPress={cancel}
+            accessibilityRole="button"
+            accessibilityLabel="QR abbrechen"
+          >
+            <Text style={styles.cancelText}>Abbrechen</Text>
+          </Pressable>
         </Animated.View>
       </GestureDetector>
     </View>
   )
 }
 
-function initials(name: string): string {
-  const parts = name.split(/\s+/).filter(Boolean)
-  if (parts.length === 0) return 'FP'
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
-  return `${parts[0][0]}${parts[1][0]}`.toUpperCase()
-}
-
 const styles = StyleSheet.create({
   layer: {
     ...StyleSheet.absoluteFill,
     zIndex: 50,
-    backgroundColor: BRAND.deep,
-    paddingHorizontal: 18,
+    backgroundColor: BRAND.sky,
   },
-  panel: { flex: 1 },
-  sellerRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 },
-  avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: 'rgba(62,177,229,0.25)',
-    borderWidth: 2,
-    borderColor: BRAND.cerulean,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  avatarImg: { width: '100%', height: '100%' },
-  avatarText: { color: BRAND.cerulean, fontWeight: '700', fontSize: 18 },
-  sellerName: {
-    fontFamily: 'Fraunces_700Bold',
-    fontSize: 24,
-    color: BRAND.white,
-  },
-  sellerMeta: {
-    marginTop: 2,
-    color: BRAND.cerulean,
-    fontFamily: 'Sora_600SemiBold',
-    fontSize: 16,
-  },
-  qrWrap: { alignItems: 'center', gap: 14, paddingVertical: 12 },
-  purpose: {
-    color: 'rgba(255,255,255,0.8)',
-    fontFamily: 'Sora_400Regular',
-    fontSize: 15,
-    textAlign: 'center',
-  },
-  hint: {
-    textAlign: 'center',
-    color: 'rgba(255,255,255,0.72)',
-    fontFamily: 'Sora_400Regular',
-    marginTop: 'auto',
-    marginBottom: 10,
-  },
-  actions: { flexDirection: 'row', gap: 10 },
-  ghost: {
+  panel: {
     flex: 1,
-    minHeight: 48,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.25)',
-    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 8,
+    paddingBottom: 8,
     justifyContent: 'center',
   },
-  ghostText: { color: BRAND.white, fontFamily: 'Sora_600SemiBold' },
-  primary: {
-    flex: 1.2,
-    minHeight: 48,
-    borderRadius: 999,
+  buyerFacing: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    transform: [{ rotate: '180deg' }],
+    gap: 8,
+  },
+  logo: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    marginBottom: 4,
     backgroundColor: BRAND.cerulean,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: BRAND.white,
   },
-  primaryText: { color: BRAND.deep, fontFamily: 'Sora_600SemiBold' },
+  purposeLabel: {
+    fontFamily: 'Sora_600SemiBold',
+    fontSize: 15,
+    color: BRAND.deep,
+  },
+  purposeValue: {
+    fontFamily: 'Sora_400Regular',
+    fontSize: 13,
+    color: BRAND.deep,
+    opacity: 0.8,
+    textAlign: 'center',
+    maxWidth: 280,
+    marginBottom: 4,
+  },
+  qrFrame: {
+    marginVertical: 10,
+    padding: 12,
+    backgroundColor: BRAND.white,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: BRAND.deep,
+  },
+  amount: {
+    marginTop: 8,
+    fontFamily: 'Sora_700Bold',
+    fontSize: 32,
+    color: BRAND.deep,
+  },
+  name: {
+    fontFamily: 'Sora_600SemiBold',
+    fontSize: 20,
+    color: BRAND.deep,
+  },
+  cancelHit: {
+    alignSelf: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+  },
+  cancelText: {
+    fontFamily: 'Sora_600SemiBold',
+    fontSize: 13,
+    color: BRAND.deep,
+    opacity: 0.55,
+  },
 })

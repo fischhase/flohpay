@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
-  Pressable,
+  Image,
+  Keyboard,
   StyleSheet,
   Text,
   TextInput,
@@ -19,11 +20,24 @@ import { parseAmountInput } from '../../lib/money'
 import { isPlausibleIban } from '../../lib/sepa'
 import { BRAND } from '../../types'
 
+const wordmark = require('../../../assets/flohpay-wordmark.jpg')
+const brandLogo = require('../../../assets/flohpay-brand-logo.png')
+
 export default function SellScreen() {
   const insets = useSafeAreaInsets()
-  const { settings, amount, setAmount, purpose, setPurpose, openQr, qrOpen } = useApp()
+  const {
+    settings,
+    amount,
+    setAmount,
+    purpose,
+    setPurpose,
+    openQr,
+    qrOpen,
+    resetSale,
+  } = useApp()
   const [pulse, setPulse] = useState(false)
   const translateX = useSharedValue(0)
+  const translateY = useSharedValue(0)
 
   const amountValue = parseAmountInput(amount) ?? 0
   const ready =
@@ -32,6 +46,7 @@ export default function SellScreen() {
     amountValue > 0
 
   const tryOpen = () => {
+    Keyboard.dismiss()
     if (ready) openQr()
     else {
       setPulse(true)
@@ -39,179 +54,207 @@ export default function SellScreen() {
     }
   }
 
+  const onSideSwipe = () => {
+    Keyboard.dismiss()
+    resetSale()
+  }
+
   const pan = Gesture.Pan()
     .enabled(!qrOpen)
-    .activeOffsetX([-20, 20])
-    .failOffsetY([-24, 24])
     .onUpdate((e) => {
-      if (e.translationX < 0) translateX.value = e.translationX
+      const absX = Math.abs(e.translationX)
+      const absY = Math.abs(e.translationY)
+      if (absX > absY) {
+        translateX.value = e.translationX
+        translateY.value = 0
+      } else if (e.translationY < 0) {
+        translateY.value = e.translationY
+        translateX.value = 0
+      }
     })
     .onEnd((e) => {
-      if (e.translationX < -80 || e.velocityX < -700) {
+      const absX = Math.abs(e.translationX)
+      const absY = Math.abs(e.translationY)
+      const up =
+        (e.translationY < -72 && absY > absX) ||
+        (e.velocityY < -650 && Math.abs(e.velocityY) > Math.abs(e.velocityX))
+      const aside =
+        (absX > 88 && absX > absY) ||
+        (Math.abs(e.velocityX) > 700 && Math.abs(e.velocityX) > Math.abs(e.velocityY))
+
+      if (up) {
+        translateY.value = withSpring(0)
         translateX.value = withSpring(0)
         runOnJS(tryOpen)()
+      } else if (aside) {
+        translateX.value = withSpring(0)
+        translateY.value = withSpring(0)
+        runOnJS(onSideSwipe)()
       } else {
         translateX.value = withSpring(0)
+        translateY.value = withSpring(0)
       }
     })
 
   const animStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: translateX.value * 0.35 }],
+    transform: [
+      { translateX: translateX.value * 0.4 },
+      { translateY: translateY.value * 0.35 },
+    ],
   }))
 
   return (
     <GestureDetector gesture={pan}>
-      <Animated.ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[
-          styles.content,
-          { paddingTop: insets.top + 16, paddingBottom: 24 },
+      <Animated.View
+        style={[
+          styles.screen,
+          { paddingTop: insets.top + 12, paddingBottom: 12 },
+          animStyle,
         ]}
-        keyboardShouldPersistTaps="handled"
       >
-        <Animated.View style={animStyle}>
-          <Text style={styles.brand}>FlohPay</Text>
-          <Text style={styles.headline}>Betrag tippen, wischen, kassieren.</Text>
-          <Text style={styles.sub}>
-            Wische nach links zum Käufer — der SEPA-QR öffnet sich.
-          </Text>
+        <View style={styles.hero}>
+          <Image source={brandLogo} style={styles.brandMark} accessibilityIgnoresInvertColors />
+          <Image
+            source={wordmark}
+            style={styles.wordmark}
+            resizeMode="contain"
+            accessibilityLabel="FlohPay"
+          />
+        </View>
 
-          {settings.isDemoData ? (
-            <View style={styles.demoBanner}>
-              <Text style={styles.demoText}>
-                Beispieldaten aktiv — bitte in den Einstellungen durch deine echten Daten ersetzen.
-              </Text>
-            </View>
-          ) : null}
+        {settings.isDemoData ? (
+          <View style={styles.demoBanner}>
+            <Text style={styles.demoText}>
+              Beispieldaten aktiv — bitte in den Einstellungen ersetzen.
+            </Text>
+          </View>
+        ) : null}
 
-          <Text style={styles.label}>Betrag (EUR)</Text>
+        <View style={styles.fields}>
           <TextInput
             style={styles.amount}
             value={amount}
             onChangeText={setAmount}
             keyboardType="decimal-pad"
-            placeholder="0,00"
-            placeholderTextColor="rgba(255,255,255,0.35)"
+            placeholder="0,00 €"
+            placeholderTextColor="rgba(11,58,79,0.35)"
             accessibilityLabel="Betrag in Euro"
           />
 
-          <Text style={styles.label}>Verwendungszweck</Text>
-          <TextInput
-            style={styles.input}
-            value={purpose}
-            onChangeText={setPurpose}
-            maxLength={140}
-            placeholder="Verwendungszweck"
-            placeholderTextColor="rgba(255,255,255,0.35)"
-          />
+          <View style={styles.purposeBox}>
+            <Text style={styles.purposeLabel}>Verwendungszweck</Text>
+            <TextInput
+              style={styles.purposeInput}
+              value={purpose}
+              onChangeText={setPurpose}
+              maxLength={140}
+              multiline
+              placeholder="…"
+              placeholderTextColor="rgba(11,58,79,0.3)"
+              accessibilityLabel="Verwendungszweck"
+            />
+          </View>
+        </View>
 
-          <Text style={[styles.hint, pulse && styles.hintPulse]}>
-            {ready
-              ? 'Nach links wischen → QR zeigen'
-              : 'IBAN & Betrag setzen, dann wischen'}
-          </Text>
-
-          <Pressable
-            style={[styles.primary, !ready && styles.disabled]}
-            disabled={!ready}
-            onPress={tryOpen}
-            accessibilityRole="button"
-          >
-            <Text style={styles.primaryText}>QR öffnen</Text>
-          </Pressable>
-        </Animated.View>
-      </Animated.ScrollView>
+        <Text style={[styles.hint, pulse && styles.hintPulse]}>
+          {ready
+            ? 'Nach oben wischen → QR · Seitlich → nächster Verkauf'
+            : 'IBAN & Betrag setzen, dann nach oben wischen'}
+        </Text>
+      </Animated.View>
     </GestureDetector>
   )
 }
 
 const styles = StyleSheet.create({
-  scroll: { flex: 1, backgroundColor: 'transparent' },
-  content: { paddingHorizontal: 20, maxWidth: 520, width: '100%', alignSelf: 'center' },
-  brand: {
-    fontFamily: 'Fraunces_700Bold',
-    fontSize: 44,
-    color: BRAND.white,
-    letterSpacing: -1,
+  screen: {
+    flex: 1,
+    paddingHorizontal: 28,
+    justifyContent: 'center',
+  },
+  hero: {
+    alignItems: 'center',
+    marginBottom: 28,
+  },
+  brandMark: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     marginBottom: 10,
+    backgroundColor: BRAND.cerulean,
   },
-  headline: {
-    fontFamily: 'Fraunces_500Medium',
-    fontSize: 24,
-    color: BRAND.white,
-    maxWidth: 280,
-    lineHeight: 30,
-  },
-  sub: {
-    marginTop: 8,
-    marginBottom: 18,
-    fontFamily: 'Sora_400Regular',
-    color: 'rgba(255,255,255,0.78)',
-    fontSize: 15,
-    lineHeight: 22,
-    maxWidth: 320,
+  wordmark: {
+    width: '100%',
+    maxWidth: 300,
+    height: 88,
   },
   demoBanner: {
-    marginBottom: 14,
+    marginBottom: 16,
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.14)',
+    backgroundColor: 'rgba(255,255,255,0.55)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
+    borderColor: BRAND.deep,
   },
   demoText: {
-    color: BRAND.white,
+    color: BRAND.deep,
     fontFamily: 'Sora_600SemiBold',
     fontSize: 13,
     lineHeight: 18,
+    textAlign: 'center',
   },
-  label: {
-    marginTop: 10,
-    marginBottom: 6,
-    fontFamily: 'Sora_600SemiBold',
-    fontSize: 12,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.7)',
+  fields: {
+    gap: 14,
+    width: '100%',
+    maxWidth: 360,
+    alignSelf: 'center',
   },
   amount: {
-    minHeight: 64,
-    borderRadius: 16,
+    minHeight: 56,
+    borderRadius: 8,
     paddingHorizontal: 16,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    color: BRAND.white,
-    fontFamily: 'Fraunces_700Bold',
-    fontSize: 34,
+    backgroundColor: BRAND.white,
+    borderWidth: 1.5,
+    borderColor: BRAND.deep,
+    color: BRAND.deep,
+    fontFamily: 'Sora_600SemiBold',
+    fontSize: 28,
+    textAlign: 'center',
   },
-  input: {
-    minHeight: 48,
-    borderRadius: 14,
+  purposeBox: {
+    minHeight: 110,
+    borderRadius: 8,
     paddingHorizontal: 14,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    color: BRAND.white,
+    paddingTop: 10,
+    paddingBottom: 8,
+    backgroundColor: BRAND.white,
+    borderWidth: 1.5,
+    borderColor: BRAND.deep,
+  },
+  purposeLabel: {
+    fontFamily: 'Sora_600SemiBold',
+    fontSize: 13,
+    color: BRAND.deep,
+    marginBottom: 4,
+  },
+  purposeInput: {
+    flexGrow: 1,
+    minHeight: 64,
+    color: BRAND.deep,
     fontFamily: 'Sora_400Regular',
     fontSize: 16,
+    textAlignVertical: 'top',
+    padding: 0,
   },
   hint: {
     marginTop: 22,
-    marginBottom: 12,
     textAlign: 'center',
-    color: 'rgba(255,255,255,0.75)',
-    fontFamily: 'Sora_400Regular',
-  },
-  hintPulse: { color: '#FFD7CF' },
-  primary: {
-    minHeight: 48,
-    borderRadius: 999,
-    backgroundColor: BRAND.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disabled: { opacity: 0.5 },
-  primaryText: {
     color: BRAND.deep,
-    fontFamily: 'Sora_700Bold',
-    fontSize: 16,
+    opacity: 0.75,
+    fontFamily: 'Sora_400Regular',
+    fontSize: 13,
+    lineHeight: 18,
   },
+  hintPulse: { opacity: 1, color: '#8B2E1F' },
 })
