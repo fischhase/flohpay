@@ -2,8 +2,10 @@ import { useState } from 'react'
 import {
   Alert,
   Image,
+  Linking,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -13,14 +15,12 @@ import * as ImagePicker from 'expo-image-picker'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useApp } from '../../context/AppContext'
 import { formatIbanDisplay } from '../../lib/sepa'
+import { Font, STORE_URLS } from '../../theme/fonts'
 import { BRAND, DEMO_SETTINGS, type Settings } from '../../types'
-
-const BG_PRESETS = ['#A8D1E7', '#3EB1E5', '#0B3A4F', '#1677A0', '#1FA6A0', '#2B6CB0']
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets()
   const { settings, setSettings, setPurpose } = useApp()
-  const [customColor, setCustomColor] = useState(settings.theme.backgroundColor)
 
   const update = (partial: Partial<Settings>, clearDemo = true) => {
     const next: Settings = {
@@ -33,22 +33,44 @@ export default function SettingsScreen() {
     if (partial.purposeTemplate != null) setPurpose(partial.purposeTemplate)
   }
 
-  const pickImage = async (field: 'avatarUri' | 'customLogoUri' | 'backgroundImageUri') => {
+  const setAvatarFromUri = (uri: string) => {
+    update({ avatarUri: uri })
+  }
+
+  const pickAvatarLibrary = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
       quality: 0.8,
       allowsEditing: true,
-      aspect: field === 'avatarUri' ? [1, 1] : undefined,
+      aspect: [1, 1],
     })
     if (result.canceled || !result.assets[0]?.uri) return
-    const uri = result.assets[0].uri
-    if (field === 'backgroundImageUri') {
-      update({ theme: { ...settings.theme, backgroundImageUri: uri } }, false)
-    } else if (field === 'customLogoUri') {
-      update({ customLogoUri: uri, logoMode: 'custom' })
-    } else {
-      update({ avatarUri: uri })
+    setAvatarFromUri(result.assets[0].uri)
+  }
+
+  const takeAvatarPhoto = async () => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync()
+    if (!perm.granted) {
+      Alert.alert('Kamera', 'Bitte Kamerazugriff in den Systemeinstellungen erlauben.')
+      return
     }
+    const result = await ImagePicker.launchCameraAsync({
+      quality: 0.8,
+      allowsEditing: true,
+      aspect: [1, 1],
+    })
+    if (result.canceled || !result.assets[0]?.uri) return
+    setAvatarFromUri(result.assets[0].uri)
+  }
+
+  const pickLogo = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      quality: 0.8,
+      allowsEditing: true,
+    })
+    if (result.canceled || !result.assets[0]?.uri) return
+    update({ customLogoUri: result.assets[0].uri, logoMode: 'custom' })
   }
 
   const resetDemo = () => {
@@ -59,10 +81,24 @@ export default function SettingsScreen() {
         onPress: () => {
           setSettings({ ...DEMO_SETTINGS, theme: { ...DEMO_SETTINGS.theme } })
           setPurpose(DEMO_SETTINGS.purposeTemplate)
-          setCustomColor(DEMO_SETTINGS.theme.backgroundColor)
         },
       },
     ])
+  }
+
+  const shareApp = async () => {
+    try {
+      await Share.share({
+        message: `FlohPay — Flohmarkt-Zahlungen per SEPA-QR.\n${STORE_URLS.website}`,
+        title: 'FlohPay teilen',
+      })
+    } catch {
+      // user dismissed
+    }
+  }
+
+  const openUrl = (url: string) => {
+    void Linking.openURL(url)
   }
 
   return (
@@ -139,7 +175,7 @@ export default function SettingsScreen() {
         />
       </View>
       {settings.logoMode === 'custom' ? (
-        <Pressable style={styles.fileBtn} onPress={() => void pickImage('customLogoUri')}>
+        <Pressable style={styles.fileBtn} onPress={() => void pickLogo()}>
           <Text style={styles.fileBtnText}>
             {settings.customLogoUri ? 'Logo ersetzen' : 'Logo hochladen'}
           </Text>
@@ -152,73 +188,48 @@ export default function SettingsScreen() {
       ) : null}
 
       <Text style={styles.section}>Avatar / Foto</Text>
-      <Pressable style={styles.fileBtn} onPress={() => void pickImage('avatarUri')}>
-        <Text style={styles.fileBtnText}>
-          {settings.avatarUri ? 'Foto ersetzen' : 'Foto hochladen'}
-        </Text>
-      </Pressable>
-      {settings.avatarUri ? (
-        <View style={styles.avatarRow}>
-          <Image source={{ uri: settings.avatarUri }} style={styles.avatar} />
-          <Pressable onPress={() => update({ avatarUri: null }, false)}>
-            <Text style={styles.link}>Entfernen</Text>
-          </Pressable>
+      <View style={styles.avatarPreviewRow}>
+        <View style={styles.avatarFrame}>
+          {settings.avatarUri ? (
+            <Image source={{ uri: settings.avatarUri }} style={styles.avatarImg} />
+          ) : (
+            <Text style={styles.avatarPlaceholder}>Foto</Text>
+          )}
         </View>
-      ) : null}
-
-      <Text style={styles.section}>Theme</Text>
-      <Text style={styles.themeHint}>Hintergrundfarbe</Text>
-      <View style={styles.swatches}>
-        {BG_PRESETS.map((c) => (
-          <Pressable
-            key={c}
-            onPress={() => {
-              setCustomColor(c)
-              update({ theme: { ...settings.theme, backgroundColor: c } }, false)
-            }}
-            style={[
-              styles.swatch,
-              { backgroundColor: c },
-              settings.theme.backgroundColor.toLowerCase() === c.toLowerCase() && styles.swatchActive,
-            ]}
-            accessibilityLabel={`Farbe ${c}`}
-          />
-        ))}
+        <View style={{ flex: 1, gap: 8 }}>
+          <Pressable style={styles.fileBtn} onPress={() => void pickAvatarLibrary()}>
+            <Text style={styles.fileBtnText}>Aus Mediathek</Text>
+          </Pressable>
+          <Pressable style={styles.fileBtn} onPress={() => void takeAvatarPhoto()}>
+            <Text style={styles.fileBtnText}>Kamera</Text>
+          </Pressable>
+          {settings.avatarUri ? (
+            <Pressable onPress={() => update({ avatarUri: null }, false)}>
+              <Text style={styles.link}>Entfernen</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
-      <FieldLabel>Eigene Farbe (Hex)</FieldLabel>
-      <TextInput
-        style={styles.input}
-        value={customColor}
-        autoCapitalize="characters"
-        autoCorrect={false}
-        onChangeText={setCustomColor}
-        onEndEditing={() => {
-          const hex = customColor.trim()
-          if (/^#?[0-9A-Fa-f]{6}$/.test(hex)) {
-            const normalized = hex.startsWith('#') ? hex : `#${hex}`
-            setCustomColor(normalized)
-            update({ theme: { ...settings.theme, backgroundColor: normalized } }, false)
-          }
-        }}
-        placeholder="#3EB1E5"
-        placeholderTextColor="rgba(11,58,79,0.35)"
-      />
 
-      <Text style={[styles.themeHint, { marginTop: 12 }]}>Hintergrundbild</Text>
-      <Pressable style={styles.fileBtn} onPress={() => void pickImage('backgroundImageUri')}>
-        <Text style={styles.fileBtnText}>
-          {settings.theme.backgroundImageUri ? 'Bild ersetzen' : 'Bild wählen'}
-        </Text>
+      <Text style={styles.section}>App</Text>
+      <Pressable style={styles.fileBtn} onPress={() => void shareApp()}>
+        <Text style={styles.fileBtnText}>App teilen</Text>
       </Pressable>
-      {settings.theme.backgroundImageUri ? (
-        <Pressable
-          onPress={() =>
-            update({ theme: { ...settings.theme, backgroundImageUri: null } }, false)
-          }
-        >
-          <Text style={styles.link}>Hintergrundbild entfernen</Text>
-        </Pressable>
-      ) : null}
+      <Pressable style={styles.fileBtn} onPress={() => openUrl(STORE_URLS.ios)}>
+        <Text style={styles.fileBtnText}>Im App Store bewerten</Text>
+      </Pressable>
+      <Pressable style={styles.fileBtn} onPress={() => openUrl(STORE_URLS.android)}>
+        <Text style={styles.fileBtnText}>Bei Google Play bewerten</Text>
+      </Pressable>
+
+      <Text style={styles.section}>Impressum</Text>
+      <Pressable onPress={() => openUrl(STORE_URLS.website)}>
+        <Text style={styles.legal}>TELLURION</Text>
+        <Text style={styles.legalLink}>www.tellurion.de</Text>
+      </Pressable>
+
+      <Text style={styles.section}>Datenschutz</Text>
+      <Text style={styles.legal}>Keine Informationen verlassen das Smartphone.</Text>
 
       <Pressable style={[styles.fileBtn, { marginTop: 22 }]} onPress={resetDemo}>
         <Text style={styles.fileBtnText}>Beispieldaten erneut laden</Text>
@@ -256,7 +267,7 @@ const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: 'transparent' },
   content: { paddingHorizontal: 20 },
   eyebrow: {
-    fontFamily: 'Sora_700Bold',
+    fontFamily: Font.bold,
     fontSize: 12,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
@@ -265,14 +276,14 @@ const styles = StyleSheet.create({
   },
   title: {
     marginTop: 4,
-    fontFamily: 'Fraunces_700Bold',
+    fontFamily: Font.bold,
     fontSize: 30,
     color: BRAND.deep,
   },
   sub: {
     marginTop: 6,
     marginBottom: 14,
-    fontFamily: 'Sora_400Regular',
+    fontFamily: Font.regular,
     color: 'rgba(11,58,79,0.72)',
   },
   demoBanner: {
@@ -283,11 +294,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: BRAND.deep,
   },
-  demoText: { color: BRAND.deep, fontFamily: 'Sora_600SemiBold', fontSize: 13 },
+  demoText: { color: BRAND.deep, fontFamily: Font.semiBold, fontSize: 13 },
   label: {
     marginTop: 12,
     marginBottom: 6,
-    fontFamily: 'Sora_600SemiBold',
+    fontFamily: Font.semiBold,
     fontSize: 12,
     letterSpacing: 0.5,
     textTransform: 'uppercase',
@@ -301,13 +312,13 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: BRAND.deep,
     color: BRAND.deep,
-    fontFamily: 'Sora_400Regular',
+    fontFamily: Font.regular,
     fontSize: 16,
   },
   section: {
     marginTop: 22,
     marginBottom: 10,
-    fontFamily: 'Sora_700Bold',
+    fontFamily: Font.bold,
     fontSize: 13,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
@@ -326,7 +337,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   choiceActive: { backgroundColor: BRAND.deep, borderColor: BRAND.deep },
-  choiceText: { color: BRAND.deep, fontFamily: 'Sora_600SemiBold', fontSize: 13 },
+  choiceText: { color: BRAND.deep, fontFamily: Font.semiBold, fontSize: 13 },
   choiceTextActive: { color: BRAND.white },
   fileBtn: {
     minHeight: 48,
@@ -337,9 +348,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.45)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 8,
+    marginBottom: 0,
+    paddingHorizontal: 12,
   },
-  fileBtnText: { color: BRAND.deep, fontFamily: 'Sora_600SemiBold' },
+  fileBtnText: { color: BRAND.deep, fontFamily: Font.semiBold },
   logoPreview: {
     width: 64,
     height: 64,
@@ -347,20 +359,41 @@ const styles = StyleSheet.create({
     marginTop: 4,
     backgroundColor: BRAND.cerulean,
   },
-  avatarRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8 },
-  avatar: { width: 56, height: 56, borderRadius: 28 },
+  avatarPreviewRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
+  avatarFrame: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    borderWidth: 5,
+    borderColor: BRAND.white,
+    backgroundColor: 'rgba(255,255,255,0.55)',
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarImg: { width: '100%', height: '100%' },
+  avatarPlaceholder: {
+    fontFamily: Font.semiBold,
+    color: 'rgba(11,58,79,0.45)',
+    fontSize: 13,
+  },
   link: {
     color: BRAND.deep,
-    fontFamily: 'Sora_600SemiBold',
+    fontFamily: Font.semiBold,
     textDecorationLine: 'underline',
-    marginTop: 6,
+    marginTop: 2,
   },
-  themeHint: {
-    fontFamily: 'Sora_400Regular',
-    color: 'rgba(11,58,79,0.72)',
-    marginBottom: 8,
+  legal: {
+    fontFamily: Font.regular,
+    color: BRAND.deep,
+    fontSize: 15,
+    lineHeight: 22,
   },
-  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 8 },
-  swatch: { width: 40, height: 40, borderRadius: 20, borderWidth: 2, borderColor: 'transparent' },
-  swatchActive: { borderColor: BRAND.deep },
+  legalLink: {
+    fontFamily: Font.semiBold,
+    color: BRAND.mid,
+    fontSize: 15,
+    textDecorationLine: 'underline',
+    marginTop: 2,
+  },
 })

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  Image,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -19,6 +20,7 @@ import { useApp } from '../context/AppContext'
 import { beneficiaryName } from '../lib/beneficiary'
 import { HOLD_HINT_MS } from '../lib/holdHint'
 import { formatEuro, parseAmountInput } from '../lib/money'
+import { Font } from '../theme/fonts'
 import { BRAND } from '../types'
 import { BrandSkyBackground } from './BrandSkyBackground'
 import { GestureHintOverlay } from './GestureHintOverlay'
@@ -28,9 +30,9 @@ const brandLogo = require('../../assets/flohpay-brand-logo.png')
 
 /** Approximate tab bar content height (icons + padding); safe area added separately. */
 const TAB_BAR_CONTENT = 62
-/** Same as Sell screen — logo 80px from top edge, centered. */
 const LOGO_TOP = 80
 const LOGO_SIZE = 48
+const AVATAR = 40
 
 export function QrOverlay() {
   const { settings, amount, purpose, qrOpen, closeQr } = useApp()
@@ -154,9 +156,7 @@ export function QrOverlay() {
 
   if (!qrOpen) return null
 
-  // Proportions tuned to flohpay-screen-qr.png (buyer-facing / upside-down to seller).
-  const qrSize = Math.min(Math.round(width * 0.68), Math.round(contentHeight * 0.38))
-  const stackPadTop = LOGO_TOP + LOGO_SIZE + 20
+  const qrSize = Math.min(Math.round(width * 0.66), Math.round(contentHeight * 0.36))
 
   return (
     <View style={[styles.layer, { bottom: tabBarHeight }]} pointerEvents="box-none">
@@ -170,18 +170,15 @@ export function QrOverlay() {
             />
 
             {/*
-              Stack matches design mock order from physical top: purpose → QR →
-              amount → name. Each block is rotated 180° (mock already drawn
-              buyer-facing; no extra tree-level flip).
+              Vertically centered buyer-facing stack. More space under brand logo,
+              less empty near tab bar. Each block rotated 180° (no tree wrapper).
             */}
-            <View style={[styles.stack, { paddingTop: stackPadTop, width }]}>
+            <View style={[styles.stack, { width }]}>
               {purpose.trim() ? (
                 <View style={styles.flipped}>
                   <Text style={styles.purposeValue}>{purpose.trim()}</Text>
                 </View>
-              ) : (
-                <View style={styles.purposeSpacer} />
-              )}
+              ) : null}
 
               <View style={[styles.flipped, styles.qrWrap]}>
                 <View style={styles.qrFrame}>
@@ -198,7 +195,14 @@ export function QrOverlay() {
                 <Text style={styles.amount}>{formatEuro(amountValue)}</Text>
               </View>
 
-              <View style={styles.flipped}>
+              <View style={[styles.flipped, styles.nameRow]}>
+                {settings.avatarUri ? (
+                  <Image
+                    source={{ uri: settings.avatarUri }}
+                    style={styles.avatar}
+                    accessibilityIgnoresInvertColors
+                  />
+                ) : null}
                 <Text style={styles.name}>{name}</Text>
               </View>
             </View>
@@ -215,6 +219,7 @@ const styles = StyleSheet.create({
   layer: {
     ...StyleSheet.absoluteFill,
     zIndex: 50,
+    overflow: 'hidden',
   },
   panel: {
     flex: 1,
@@ -235,18 +240,21 @@ const styles = StyleSheet.create({
   stack: {
     flex: 1,
     alignItems: 'center',
-    gap: 14,
+    justifyContent: 'center',
+    // Extra space under brand logo (logo sits at LOGO_TOP)
+    paddingTop: LOGO_TOP + LOGO_SIZE + 36,
+    // Tighter to tab bar
+    paddingBottom: 12,
     paddingHorizontal: 24,
-    paddingBottom: 28,
+    gap: 12,
   },
   flipped: {
     alignItems: 'center',
     transform: [{ rotate: '180deg' }],
   },
-  purposeSpacer: { height: 20 },
   qrWrap: {
     alignItems: 'center',
-    marginVertical: 4,
+    marginVertical: 6,
   },
   qrFrame: {
     padding: 14,
@@ -256,7 +264,7 @@ const styles = StyleSheet.create({
     borderColor: BRAND.deep,
   },
   purposeValue: {
-    fontFamily: 'Sora_600SemiBold',
+    fontFamily: Font.semiBold,
     fontSize: 17,
     color: BRAND.deep,
     textAlign: 'center',
@@ -264,17 +272,30 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   amount: {
-    fontFamily: 'Sora_700Bold',
+    fontFamily: Font.bold,
     fontSize: 36,
     color: BRAND.deep,
     textAlign: 'center',
-    marginTop: 2,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    maxWidth: 320,
+  },
+  avatar: {
+    width: AVATAR,
+    height: AVATAR,
+    borderRadius: AVATAR / 2,
+    borderWidth: 5,
+    borderColor: BRAND.white,
+    backgroundColor: BRAND.cerulean,
   },
   name: {
-    fontFamily: 'Sora_600SemiBold',
+    fontFamily: Font.semiBold,
     fontSize: 22,
     color: BRAND.deep,
     textAlign: 'center',
-    marginTop: 2,
+    flexShrink: 1,
   },
 })

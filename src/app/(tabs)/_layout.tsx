@@ -23,6 +23,9 @@ export default function TabsLayout() {
           height: 62 + Math.max(insets.bottom, 8),
           paddingBottom: Math.max(insets.bottom, 8),
           paddingTop: 10,
+          // Always above QR swipe content
+          zIndex: 200,
+          elevation: 24,
         },
         tabBarItemStyle: {
           justifyContent: 'center',
@@ -44,13 +47,13 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="log"
         options={{
-          title: 'Logbuch',
+          title: 'Kassenbuch',
           tabBarIcon: () => (
             <TabIconWrap>
               <ListIcon />
             </TabIconWrap>
           ),
-          tabBarAccessibilityLabel: 'Logbuch',
+          tabBarAccessibilityLabel: 'Kassenbuch',
         }}
       />
       <Tabs.Screen

@@ -21,6 +21,7 @@ import { useApp } from '../../context/AppContext'
 import { HOLD_HINT_MS } from '../../lib/holdHint'
 import { parseAmountInput } from '../../lib/money'
 import { isPlausibleIban } from '../../lib/sepa'
+import { Font } from '../../theme/fonts'
 import { BRAND } from '../../types'
 
 const wordmark = require('../../../assets/flohpay-wordmark.png')
@@ -236,7 +237,7 @@ const styles = StyleSheet.create({
   },
   demoText: {
     color: BRAND.deep,
-    fontFamily: 'Sora_600SemiBold',
+    fontFamily: Font.semiBold,
     fontSize: 13,
     lineHeight: 18,
     textAlign: 'center',
@@ -256,7 +257,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: BRAND.deep,
     color: BRAND.deep,
-    fontFamily: 'Sora_600SemiBold',
+    fontFamily: Font.semiBold,
     fontSize: 28,
     textAlign: 'center',
   },
@@ -271,7 +272,7 @@ const styles = StyleSheet.create({
     borderColor: BRAND.deep,
   },
   purposeLabel: {
-    fontFamily: 'Sora_600SemiBold',
+    fontFamily: Font.semiBold,
     fontSize: 13,
     color: BRAND.deep,
     marginBottom: 4,
@@ -280,7 +281,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     minHeight: 64,
     color: BRAND.deep,
-    fontFamily: 'Sora_400Regular',
+    fontFamily: Font.regular,
     fontSize: 16,
     textAlignVertical: 'top',
     padding: 0,
@@ -290,7 +291,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: BRAND.deep,
     opacity: 0.75,
-    fontFamily: 'Sora_400Regular',
+    fontFamily: Font.regular,
     fontSize: 13,
     lineHeight: 18,
     paddingHorizontal: 24,

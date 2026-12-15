@@ -22,6 +22,8 @@ interface AppContextValue {
   setSettings: (next: Settings) => void
   patchSettings: (partial: Partial<Settings>) => void
   sales: Sale[]
+  deleteSale: (id: string) => void
+  clearAllSales: () => void
   amount: string
   setAmount: (v: string) => void
   purpose: string
@@ -75,6 +77,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const deleteSale = useCallback((id: string) => {
+    setSales((prev) => {
+      const next = prev.filter((s) => s.id !== id)
+      void saveSales(next)
+      return next
+    })
+  }, [])
+
+  const clearAllSales = useCallback(() => {
+    setSales([])
+    void saveSales([])
+  }, [])
+
   const openQr = useCallback(() => setQrOpen(true), [])
 
   const resetSale = useCallback(() => {
@@ -110,6 +125,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSettings,
       patchSettings,
       sales,
+      deleteSale,
+      clearAllSales,
       amount,
       setAmount,
       purpose,
@@ -125,6 +142,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSettings,
       patchSettings,
       sales,
+      deleteSale,
+      clearAllSales,
       amount,
       purpose,
       qrOpen,
