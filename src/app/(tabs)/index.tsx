@@ -178,10 +178,7 @@ export default function SellScreen() {
             </Text>
           </View>
 
-          <GestureHintOverlay
-            visible={hintVisible && !qrOpen}
-            hints={[{ direction: 'up', label: 'Code erstellen' }]}
-          />
+          <GestureHintOverlay visible={hintVisible && !qrOpen} variant="sell" />
         </Animated.View>
       </GestureDetector>
     </BrandSkyBackground>

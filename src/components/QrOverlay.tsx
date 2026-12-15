@@ -175,12 +175,11 @@ export function QrOverlay() {
               Mockup is already drawn rotated for the buyer — do NOT wrap the
               whole tree in an extra 180°. Flip each block around its center.
             */}
-            <View style={[styles.flipped, { top: purposeTop, width }]}>
-              <Text style={styles.purposeLabel}>Verwendungszweck</Text>
-              {purpose.trim() ? (
+            {purpose.trim() ? (
+              <View style={[styles.flipped, { top: purposeTop, width }]}>
                 <Text style={styles.purposeValue}>{purpose.trim()}</Text>
-              ) : null}
-            </View>
+              </View>
+            ) : null}
 
             <View style={[styles.flipped, styles.qrWrap, { top: qrTop, width }]}>
               <View style={styles.qrFrame}>
@@ -201,13 +200,7 @@ export function QrOverlay() {
               <Text style={styles.name}>{name}</Text>
             </View>
 
-            <GestureHintOverlay
-              visible={hintVisible}
-              hints={[
-                { direction: 'up', label: 'Abschließen' },
-                { direction: 'down', label: 'Abbrechen' },
-              ]}
-            />
+            <GestureHintOverlay visible={hintVisible} variant="qr" />
           </Animated.View>
         </GestureDetector>
       </BrandSkyBackground>
@@ -252,18 +245,10 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: BRAND.deep,
   },
-  purposeLabel: {
+  purposeValue: {
     fontFamily: 'Sora_600SemiBold',
     fontSize: 15,
     color: BRAND.deep,
-    textAlign: 'center',
-  },
-  purposeValue: {
-    marginTop: 4,
-    fontFamily: 'Sora_400Regular',
-    fontSize: 13,
-    color: BRAND.deep,
-    opacity: 0.8,
     textAlign: 'center',
     maxWidth: 280,
   },
