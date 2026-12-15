@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   StyleSheet,
   Text,
@@ -17,6 +17,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useApp } from '../context/AppContext'
 import { beneficiaryName } from '../lib/beneficiary'
+import { HOLD_HINT_MS } from '../lib/holdHint'
 import { formatEuro, parseAmountInput } from '../lib/money'
 import { BRAND } from '../types'
 import { BrandSkyBackground } from './BrandSkyBackground'
@@ -29,21 +30,14 @@ const brandLogo = require('../../assets/flohpay-brand-logo.png')
 const TAB_BAR_CONTENT = 62
 /** Same as Sell screen — logo 80px from top edge, centered. */
 const LOGO_TOP = 80
-const LOGO_SIZE = 44
-
-/**
- * Design-canvas Y values from Martin (large artboard, ~3000px vertical span,
- * origin near vertical center). Used to place name; purpose/QR/amount follow
- * mockup stack order under the logo (buyer-facing, no extra wrapper flip).
- */
-const DESIGN_SPAN = 3000
-const DESIGN_NAME_Y = 1498
+const LOGO_SIZE = 48
 
 export function QrOverlay() {
   const { settings, amount, purpose, qrOpen, closeQr } = useApp()
   const insets = useSafeAreaInsets()
   const { width, height } = useWindowDimensions()
   const [hintVisible, setHintVisible] = useState(false)
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const translateX = useSharedValue(0)
   const translateY = useSharedValue(0)
   const logoRotation = useSharedValue(0)
@@ -53,15 +47,29 @@ export function QrOverlay() {
   const tabBarHeight = TAB_BAR_CONTENT + Math.max(insets.bottom, 8)
   const contentHeight = height - tabBarHeight
 
-  const showHint = () => setHintVisible(true)
-  const hideHint = () => setHintVisible(false)
+  const clearHold = () => {
+    if (holdTimer.current) {
+      clearTimeout(holdTimer.current)
+      holdTimer.current = null
+    }
+  }
+
+  const startHold = () => {
+    clearHold()
+    holdTimer.current = setTimeout(() => setHintVisible(true), HOLD_HINT_MS)
+  }
+
+  const endHold = () => {
+    clearHold()
+    setHintVisible(false)
+  }
 
   useEffect(() => {
     if (!qrOpen) {
       logoRotation.value = 0
       translateX.value = 0
       translateY.value = 0
-      setHintVisible(false)
+      endHold()
       return
     }
     translateX.value = 0
@@ -76,7 +84,7 @@ export function QrOverlay() {
 
   const pan = Gesture.Pan()
     .onBegin(() => {
-      runOnJS(showHint)()
+      runOnJS(startHold)()
     })
     .onUpdate((e) => {
       const absX = Math.abs(e.translationX)
@@ -88,7 +96,6 @@ export function QrOverlay() {
         translateY.value = e.translationY
         translateX.value = 0
       } else if (e.translationY < 0) {
-        // Allow upward drag feedback; swipe-up also closes as Abschließen
         translateY.value = e.translationY
         translateX.value = 0
       }
@@ -107,7 +114,6 @@ export function QrOverlay() {
         (e.velocityY < -650 && Math.abs(e.velocityY) > Math.abs(e.velocityX))
 
       if (aside || up) {
-        // Side swipe (existing) or up (matches ↑ Abschließen hint) → log sale
         const dir =
           aside
             ? e.translationX === 0
@@ -135,7 +141,7 @@ export function QrOverlay() {
       }
     })
     .onFinalize(() => {
-      runOnJS(hideHint)()
+      runOnJS(endHold)()
     })
 
   const animStyle = useAnimatedStyle(() => ({
@@ -148,17 +154,9 @@ export function QrOverlay() {
 
   if (!qrOpen) return null
 
-  // Mockup stack under logo (seller view, already buyer-facing / upside-down).
-  const stackTop = LOGO_TOP + LOGO_SIZE + 28
-  const qrSize = Math.min(240, width * 0.62)
-  const purposeTop = stackTop
-  const qrTop = purposeTop + 52
-  const amountTop = qrTop + qrSize + 36
-  // Martin +1498 on ~3000 design span → lower content area
-  const nameTop = Math.min(
-    contentHeight - 48,
-    Math.max(amountTop + 48, contentHeight / 2 + (DESIGN_NAME_Y / DESIGN_SPAN) * contentHeight),
-  )
+  // Proportions tuned to flohpay-screen-qr.png (buyer-facing / upside-down to seller).
+  const qrSize = Math.min(Math.round(width * 0.68), Math.round(contentHeight * 0.38))
+  const stackPadTop = LOGO_TOP + LOGO_SIZE + 20
 
   return (
     <View style={[styles.layer, { bottom: tabBarHeight }]} pointerEvents="box-none">
@@ -172,32 +170,37 @@ export function QrOverlay() {
             />
 
             {/*
-              Mockup is already drawn rotated for the buyer — do NOT wrap the
-              whole tree in an extra 180°. Flip each block around its center.
+              Stack matches design mock order from physical top: purpose → QR →
+              amount → name. Each block is rotated 180° (mock already drawn
+              buyer-facing; no extra tree-level flip).
             */}
-            {purpose.trim() ? (
-              <View style={[styles.flipped, { top: purposeTop, width }]}>
-                <Text style={styles.purposeValue}>{purpose.trim()}</Text>
+            <View style={[styles.stack, { paddingTop: stackPadTop, width }]}>
+              {purpose.trim() ? (
+                <View style={styles.flipped}>
+                  <Text style={styles.purposeValue}>{purpose.trim()}</Text>
+                </View>
+              ) : (
+                <View style={styles.purposeSpacer} />
+              )}
+
+              <View style={[styles.flipped, styles.qrWrap]}>
+                <View style={styles.qrFrame}>
+                  <SepaQrCode
+                    settings={settings}
+                    amount={amountValue}
+                    purpose={purpose}
+                    size={qrSize}
+                  />
+                </View>
               </View>
-            ) : null}
 
-            <View style={[styles.flipped, styles.qrWrap, { top: qrTop, width }]}>
-              <View style={styles.qrFrame}>
-                <SepaQrCode
-                  settings={settings}
-                  amount={amountValue}
-                  purpose={purpose}
-                  size={qrSize}
-                />
+              <View style={styles.flipped}>
+                <Text style={styles.amount}>{formatEuro(amountValue)}</Text>
               </View>
-            </View>
 
-            <View style={[styles.flipped, { top: amountTop, width }]}>
-              <Text style={styles.amount}>{formatEuro(amountValue)}</Text>
-            </View>
-
-            <View style={[styles.flipped, { top: nameTop, width }]}>
-              <Text style={styles.name}>{name}</Text>
+              <View style={styles.flipped}>
+                <Text style={styles.name}>{name}</Text>
+              </View>
             </View>
 
             <GestureHintOverlay visible={hintVisible} variant="qr" />
@@ -229,39 +232,49 @@ const styles = StyleSheet.create({
     borderColor: BRAND.white,
     zIndex: 2,
   },
+  stack: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 24,
+    paddingBottom: 28,
+  },
   flipped: {
-    position: 'absolute',
-    left: 0,
     alignItems: 'center',
     transform: [{ rotate: '180deg' }],
   },
+  purposeSpacer: { height: 20 },
   qrWrap: {
     alignItems: 'center',
+    marginVertical: 4,
   },
   qrFrame: {
-    padding: 12,
+    padding: 14,
     backgroundColor: BRAND.white,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1.5,
     borderColor: BRAND.deep,
   },
   purposeValue: {
     fontFamily: 'Sora_600SemiBold',
-    fontSize: 15,
+    fontSize: 17,
     color: BRAND.deep,
     textAlign: 'center',
-    maxWidth: 280,
+    maxWidth: 300,
+    lineHeight: 22,
   },
   amount: {
     fontFamily: 'Sora_700Bold',
-    fontSize: 32,
+    fontSize: 36,
     color: BRAND.deep,
     textAlign: 'center',
+    marginTop: 2,
   },
   name: {
     fontFamily: 'Sora_600SemiBold',
-    fontSize: 20,
+    fontSize: 22,
     color: BRAND.deep,
     textAlign: 'center',
+    marginTop: 2,
   },
 })
