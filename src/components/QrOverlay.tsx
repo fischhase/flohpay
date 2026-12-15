@@ -33,6 +33,8 @@ const TAB_BAR_CONTENT = 62
 const LOGO_TOP = 80
 const LOGO_SIZE = 48
 const AVATAR = 40
+/** ~2 line-heights toward brand logo */
+const STACK_NUDGE_UP = 44
 
 export function QrOverlay() {
   const { settings, amount, purpose, qrOpen, closeQr } = useApp()
@@ -71,7 +73,7 @@ export function QrOverlay() {
       logoRotation.value = 0
       translateX.value = 0
       translateY.value = 0
-      endHold()
+      clearHold()
       return
     }
     translateX.value = 0
@@ -161,18 +163,15 @@ export function QrOverlay() {
   return (
     <View style={[styles.layer, { bottom: tabBarHeight }]} pointerEvents="box-none">
       <BrandSkyBackground style={StyleSheet.absoluteFill}>
+        {/* Brand logo fixed — does not move with swipe */}
+        <Animated.Image
+          source={brandLogo}
+          style={[styles.logo, logoStyle]}
+          accessibilityIgnoresInvertColors
+        />
+
         <GestureDetector gesture={pan}>
           <Animated.View entering={FadeIn.duration(220)} style={[styles.panel, animStyle]}>
-            <Animated.Image
-              source={brandLogo}
-              style={[styles.logo, logoStyle]}
-              accessibilityIgnoresInvertColors
-            />
-
-            {/*
-              Vertically centered buyer-facing stack. More space under brand logo,
-              less empty near tab bar. Each block rotated 180° (no tree wrapper).
-            */}
             <View style={[styles.stack, { width }]}>
               {purpose.trim() ? (
                 <View style={styles.flipped}>
@@ -235,16 +234,14 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND.cerulean,
     borderWidth: 2,
     borderColor: BRAND.white,
-    zIndex: 2,
+    zIndex: 3,
   },
   stack: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    // Extra space under brand logo (logo sits at LOGO_TOP)
-    paddingTop: LOGO_TOP + LOGO_SIZE + 36,
-    // Tighter to tab bar
-    paddingBottom: 12,
+    paddingTop: LOGO_TOP + LOGO_SIZE + 36 - STACK_NUDGE_UP,
+    paddingBottom: 12 + STACK_NUDGE_UP,
     paddingHorizontal: 24,
     gap: 12,
   },

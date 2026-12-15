@@ -140,14 +140,15 @@ export default function SellScreen() {
 
   return (
     <BrandSkyBackground>
+      {/* Brand logo fixed — does not move with swipe */}
+      <Image
+        source={brandLogo}
+        style={styles.brandMark}
+        accessibilityIgnoresInvertColors
+      />
+
       <GestureDetector gesture={pan}>
         <Animated.View style={[styles.screen, animStyle]}>
-          <Image
-            source={brandLogo}
-            style={styles.brandMark}
-            accessibilityIgnoresInvertColors
-          />
-
           <View style={styles.body}>
             <Image
               source={wordmark}

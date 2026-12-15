@@ -16,7 +16,6 @@ import {
   formatEuro,
   formatTimeDe,
   localDayKey,
-  shiftDayKey,
 } from '../../lib/money'
 import { Font } from '../../theme/fonts'
 import { BRAND } from '../../types'
@@ -24,7 +23,29 @@ import { BRAND } from '../../types'
 export default function LogScreen() {
   const insets = useSafeAreaInsets()
   const { sales, deleteSale, clearAllSales } = useApp()
-  const [dayKey, setDayKey] = useState(() => localDayKey(new Date()))
+
+  /** Newest-first list of days that actually have sales. */
+  const daysWithSales = useMemo(() => {
+    const keys = new Set(sales.map((s) => localDayKey(s.timestamp)))
+    return Array.from(keys).sort((a, b) => b.localeCompare(a))
+  }, [sales])
+
+  const todayKey = localDayKey(new Date())
+  /** User selection; may be stale after deletes — resolved against daysWithSales below. */
+  const [selectedDayKey, setSelectedDayKey] = useState(
+    () => daysWithSales[0] ?? todayKey,
+  )
+
+  const dayKey =
+    daysWithSales.length === 0
+      ? todayKey
+      : daysWithSales.includes(selectedDayKey)
+        ? selectedDayKey
+        : daysWithSales[0]
+
+  const dayIndex = daysWithSales.indexOf(dayKey)
+  const canPrev = dayIndex >= 0 && dayIndex < daysWithSales.length - 1
+  const canNext = dayIndex > 0
 
   const daySales = useMemo(
     () =>
@@ -34,7 +55,16 @@ export default function LogScreen() {
     [sales, dayKey],
   )
   const sum = daySales.reduce((acc, s) => acc + s.amount, 0)
-  const isToday = dayKey === localDayKey(new Date())
+
+  const goPrev = () => {
+    if (!canPrev) return
+    setSelectedDayKey(daysWithSales[dayIndex + 1])
+  }
+
+  const goNext = () => {
+    if (!canNext) return
+    setSelectedDayKey(daysWithSales[dayIndex - 1])
+  }
 
   const shareDay = async () => {
     const lines = [
@@ -74,6 +104,8 @@ export default function LogScreen() {
     )
   }
 
+  const showPager = daysWithSales.length > 1
+
   return (
     <View style={[styles.wrap, { paddingTop: insets.top + 16 }]}>
       <View style={styles.headerRow}>
@@ -91,26 +123,29 @@ export default function LogScreen() {
         </Pressable>
       </View>
 
-      <View style={styles.pager}>
-        <Pressable
-          style={styles.pagerBtn}
-          onPress={() => setDayKey((k) => shiftDayKey(k, -1))}
-          accessibilityRole="button"
-          accessibilityLabel="Vorheriger Tag"
-        >
-          <Text style={styles.pagerChevron}>‹</Text>
-        </Pressable>
-        <Text style={styles.pagerLabel}>{formatDayLabelDe(dayKey)}</Text>
-        <Pressable
-          style={[styles.pagerBtn, isToday && styles.pagerBtnDisabled]}
-          disabled={isToday}
-          onPress={() => setDayKey((k) => shiftDayKey(k, 1))}
-          accessibilityRole="button"
-          accessibilityLabel="Nächster Tag"
-        >
-          <Text style={[styles.pagerChevron, isToday && styles.pagerDisabledText]}>›</Text>
-        </Pressable>
-      </View>
+      {showPager ? (
+        <View style={styles.pager}>
+          <Pressable
+            style={[styles.pagerBtn, !canPrev && styles.pagerBtnDisabled]}
+            disabled={!canPrev}
+            onPress={goPrev}
+            accessibilityRole="button"
+            accessibilityLabel="Älterer Tag mit Verkäufen"
+          >
+            <Text style={[styles.pagerChevron, !canPrev && styles.pagerDisabledText]}>‹</Text>
+          </Pressable>
+          <Text style={styles.pagerLabel}>{formatDayLabelDe(dayKey)}</Text>
+          <Pressable
+            style={[styles.pagerBtn, !canNext && styles.pagerBtnDisabled]}
+            disabled={!canNext}
+            onPress={goNext}
+            accessibilityRole="button"
+            accessibilityLabel="Neuerer Tag mit Verkäufen"
+          >
+            <Text style={[styles.pagerChevron, !canNext && styles.pagerDisabledText]}>›</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <Text style={styles.sub}>Nur lokale Verkäufe auf diesem Gerät.</Text>
 
@@ -131,9 +166,7 @@ export default function LogScreen() {
         contentContainerStyle={{ paddingBottom: 24 }}
         ListEmptyComponent={
           <Text style={styles.empty}>
-            {isToday
-              ? 'Noch keine Verkäufe heute. Betrag angeben und nach oben wischen.'
-              : 'Keine Verkäufe an diesem Tag.'}
+            Noch keine Verkäufe. Betrag angeben und nach oben wischen.
           </Text>
         }
         renderItem={({ item }) => (
@@ -190,6 +223,8 @@ function TrashIcon() {
   )
 }
 
+const tintFill = 'rgba(62,177,229,0.2)'
+
 const styles = StyleSheet.create({
   wrap: { flex: 1, paddingHorizontal: 20 },
   headerRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
@@ -211,9 +246,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.55)',
-    borderWidth: 1.5,
-    borderColor: BRAND.deep,
+    backgroundColor: tintFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -228,9 +261,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.55)',
-    borderWidth: 1.5,
-    borderColor: BRAND.deep,
+    backgroundColor: tintFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -306,9 +337,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     minHeight: 48,
     borderRadius: 999,
-    borderWidth: 1.5,
-    borderColor: BRAND.deep,
-    backgroundColor: 'rgba(255,255,255,0.45)',
+    backgroundColor: tintFill,
     alignItems: 'center',
     justifyContent: 'center',
   },

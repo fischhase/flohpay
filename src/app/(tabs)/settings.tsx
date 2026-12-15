@@ -1,8 +1,9 @@
-import { useState } from 'react'
 import {
+  ActionSheetIOS,
   Alert,
   Image,
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -12,11 +13,14 @@ import {
   View,
 } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
+import Svg, { Path } from 'react-native-svg'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useApp } from '../../context/AppContext'
 import { formatIbanDisplay } from '../../lib/sepa'
 import { Font, STORE_URLS } from '../../theme/fonts'
 import { BRAND, DEMO_SETTINGS, type Settings } from '../../types'
+
+const brandLogoAsset = require('../../../assets/flohpay-brand-logo.png')
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets()
@@ -33,9 +37,7 @@ export default function SettingsScreen() {
     if (partial.purposeTemplate != null) setPurpose(partial.purposeTemplate)
   }
 
-  const setAvatarFromUri = (uri: string) => {
-    update({ avatarUri: uri })
-  }
+  const setAvatarFromUri = (uri: string) => update({ avatarUri: uri })
 
   const pickAvatarLibrary = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -63,6 +65,25 @@ export default function SettingsScreen() {
     setAvatarFromUri(result.assets[0].uri)
   }
 
+  const pickAvatar = () => {
+    if (Platform.OS === 'ios') {
+      ActionSheetIOSSafe({
+        options: ['Abbrechen', 'Foto aufnehmen', 'Mediathek'],
+        cancelButtonIndex: 0,
+        onSelect: (i) => {
+          if (i === 1) void takeAvatarPhoto()
+          if (i === 2) void pickAvatarLibrary()
+        },
+      })
+      return
+    }
+    Alert.alert('Avatar / Foto', undefined, [
+      { text: 'Abbrechen', style: 'cancel' },
+      { text: 'Kamera', onPress: () => void takeAvatarPhoto() },
+      { text: 'Mediathek', onPress: () => void pickAvatarLibrary() },
+    ])
+  }
+
   const pickLogo = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -73,11 +94,18 @@ export default function SettingsScreen() {
     update({ customLogoUri: result.assets[0].uri, logoMode: 'custom' })
   }
 
+  const onEigenesLogo = () => {
+    if (settings.logoMode !== 'custom') {
+      update({ logoMode: 'custom' }, false)
+    }
+    void pickLogo()
+  }
+
   const resetDemo = () => {
-    Alert.alert('Beispieldaten laden?', 'Deine aktuellen Einstellungen werden überschrieben.', [
+    Alert.alert('Zurücksetzen?', 'Deine aktuellen Einstellungen werden überschrieben.', [
       { text: 'Abbrechen', style: 'cancel' },
       {
-        text: 'Laden',
+        text: 'Zurücksetzen',
         onPress: () => {
           setSettings({ ...DEMO_SETTINGS, theme: { ...DEMO_SETTINGS.theme } })
           setPurpose(DEMO_SETTINGS.purposeTemplate)
@@ -93,13 +121,18 @@ export default function SettingsScreen() {
         title: 'FlohPay teilen',
       })
     } catch {
-      // user dismissed
+      // dismissed
     }
   }
 
   const openUrl = (url: string) => {
     void Linking.openURL(url)
   }
+
+  const logoPreviewSource =
+    settings.logoMode === 'custom' && settings.customLogoUri
+      ? { uri: settings.customLogoUri }
+      : brandLogoAsset
 
   return (
     <ScrollView
@@ -171,21 +204,12 @@ export default function SettingsScreen() {
         <Choice
           active={settings.logoMode === 'custom'}
           label="Eigenes Logo"
-          onPress={() => update({ logoMode: 'custom' }, false)}
+          onPress={onEigenesLogo}
         />
       </View>
-      {settings.logoMode === 'custom' ? (
-        <Pressable style={styles.fileBtn} onPress={() => void pickLogo()}>
-          <Text style={styles.fileBtnText}>
-            {settings.customLogoUri ? 'Logo ersetzen' : 'Logo hochladen'}
-          </Text>
-        </Pressable>
-      ) : (
-        <Image source={require('../../../assets/flohpay-brand-logo.png')} style={styles.logoPreview} />
-      )}
-      {settings.logoMode === 'custom' && settings.customLogoUri ? (
-        <Image source={{ uri: settings.customLogoUri }} style={styles.logoPreview} />
-      ) : null}
+      <View style={styles.logoPreviewWrap}>
+        <Image source={logoPreviewSource} style={styles.logoPreview} />
+      </View>
 
       <Text style={styles.section}>Avatar / Foto</Text>
       <View style={styles.avatarPreviewRow}>
@@ -196,31 +220,45 @@ export default function SettingsScreen() {
             <Text style={styles.avatarPlaceholder}>Foto</Text>
           )}
         </View>
-        <View style={{ flex: 1, gap: 8 }}>
-          <Pressable style={styles.fileBtn} onPress={() => void pickAvatarLibrary()}>
-            <Text style={styles.fileBtnText}>Aus Mediathek</Text>
-          </Pressable>
-          <Pressable style={styles.fileBtn} onPress={() => void takeAvatarPhoto()}>
-            <Text style={styles.fileBtnText}>Kamera</Text>
+        <View style={styles.avatarActions}>
+          <Pressable style={styles.secondaryBtn} onPress={pickAvatar}>
+            <Text style={styles.secondaryBtnText}>Foto wählen</Text>
           </Pressable>
           {settings.avatarUri ? (
-            <Pressable onPress={() => update({ avatarUri: null }, false)}>
-              <Text style={styles.link}>Entfernen</Text>
+            <Pressable
+              style={styles.trashBtn}
+              onPress={() => update({ avatarUri: null }, false)}
+              accessibilityRole="button"
+              accessibilityLabel="Avatar entfernen"
+            >
+              <TrashIcon />
             </Pressable>
           ) : null}
         </View>
       </View>
 
       <Text style={styles.section}>App</Text>
-      <Pressable style={styles.fileBtn} onPress={() => void shareApp()}>
-        <Text style={styles.fileBtnText}>App teilen</Text>
-      </Pressable>
-      <Pressable style={styles.fileBtn} onPress={() => openUrl(STORE_URLS.ios)}>
-        <Text style={styles.fileBtnText}>Im App Store bewerten</Text>
-      </Pressable>
-      <Pressable style={styles.fileBtn} onPress={() => openUrl(STORE_URLS.android)}>
-        <Text style={styles.fileBtnText}>Bei Google Play bewerten</Text>
-      </Pressable>
+      <View style={styles.appRow}>
+        <Pressable style={[styles.secondaryBtn, styles.appBtn]} onPress={() => void shareApp()}>
+          <Text style={styles.secondaryBtnText}>Teilen</Text>
+        </Pressable>
+        {Platform.OS === 'ios' ? (
+          <Pressable
+            style={[styles.secondaryBtn, styles.appBtn]}
+            onPress={() => openUrl(STORE_URLS.ios)}
+          >
+            <Text style={styles.secondaryBtnText}>App Store</Text>
+          </Pressable>
+        ) : null}
+        {Platform.OS === 'android' ? (
+          <Pressable
+            style={[styles.secondaryBtn, styles.appBtn]}
+            onPress={() => openUrl(STORE_URLS.android)}
+          >
+            <Text style={styles.secondaryBtnText}>Play</Text>
+          </Pressable>
+        ) : null}
+      </View>
 
       <Text style={styles.section}>Impressum</Text>
       <Pressable onPress={() => openUrl(STORE_URLS.website)}>
@@ -231,10 +269,28 @@ export default function SettingsScreen() {
       <Text style={styles.section}>Datenschutz</Text>
       <Text style={styles.legal}>Keine Informationen verlassen das Smartphone.</Text>
 
-      <Pressable style={[styles.fileBtn, { marginTop: 22 }]} onPress={resetDemo}>
-        <Text style={styles.fileBtnText}>Beispieldaten erneut laden</Text>
+      <Pressable style={[styles.secondaryBtn, { marginTop: 22 }]} onPress={resetDemo}>
+        <Text style={styles.secondaryBtnText}>Zurücksetzen</Text>
       </Pressable>
     </ScrollView>
+  )
+}
+
+function ActionSheetIOSSafe({
+  options,
+  cancelButtonIndex,
+  onSelect,
+}: {
+  options: string[]
+  cancelButtonIndex: number
+  onSelect: (index: number) => void
+}) {
+  ActionSheetIOS.showActionSheetWithOptions(
+    { options, cancelButtonIndex },
+    (buttonIndex) => {
+      if (buttonIndex == null || buttonIndex === cancelButtonIndex) return
+      onSelect(buttonIndex)
+    },
   )
 }
 
@@ -262,6 +318,22 @@ function Choice({
     </Pressable>
   )
 }
+
+function TrashIcon() {
+  return (
+    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M4 7h16M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12"
+        stroke={BRAND.deep}
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  )
+}
+
+const tintFill = 'rgba(62,177,229,0.2)'
 
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: 'transparent' },
@@ -331,7 +403,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1.5,
     borderColor: BRAND.deep,
-    backgroundColor: 'rgba(255,255,255,0.45)',
+    backgroundColor: tintFill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 8,
@@ -339,27 +411,23 @@ const styles = StyleSheet.create({
   choiceActive: { backgroundColor: BRAND.deep, borderColor: BRAND.deep },
   choiceText: { color: BRAND.deep, fontFamily: Font.semiBold, fontSize: 13 },
   choiceTextActive: { color: BRAND.white },
-  fileBtn: {
+  secondaryBtn: {
     minHeight: 48,
     borderRadius: 999,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: BRAND.deep,
-    backgroundColor: 'rgba(255,255,255,0.45)',
+    backgroundColor: tintFill,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 0,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
   },
-  fileBtnText: { color: BRAND.deep, fontFamily: Font.semiBold },
+  secondaryBtnText: { color: BRAND.deep, fontFamily: Font.semiBold, fontSize: 14 },
+  logoPreviewWrap: { alignItems: 'center', marginTop: 4, marginBottom: 4 },
   logoPreview: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    marginTop: 4,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
     backgroundColor: BRAND.cerulean,
   },
-  avatarPreviewRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 14 },
+  avatarPreviewRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatarFrame: {
     width: 88,
     height: 88,
@@ -377,12 +445,17 @@ const styles = StyleSheet.create({
     color: 'rgba(11,58,79,0.45)',
     fontSize: 13,
   },
-  link: {
-    color: BRAND.deep,
-    fontFamily: Font.semiBold,
-    textDecorationLine: 'underline',
-    marginTop: 2,
+  avatarActions: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  trashBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: tintFill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  appRow: { flexDirection: 'row', gap: 10 },
+  appBtn: { flex: 1, paddingHorizontal: 8 },
   legal: {
     fontFamily: Font.regular,
     color: BRAND.deep,
