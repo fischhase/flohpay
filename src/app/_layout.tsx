@@ -12,6 +12,7 @@ import { SofiaSans_600SemiBold } from '@expo-google-fonts/sofia-sans/600SemiBold
 import { SofiaSans_700Bold } from '@expo-google-fonts/sofia-sans/700Bold'
 import * as SplashScreen from 'expo-splash-screen'
 import { AppProvider, useApp } from '../context/AppContext'
+import { DonateNotificationBridge } from '../components/DonateNotificationBridge'
 import { MilestoneAlerts } from '../components/MilestoneAlerts'
 import { QrOverlay } from '../components/QrOverlay'
 import { ThemedBackground } from '../components/ThemedBackground'
@@ -65,6 +66,7 @@ function RootInner() {
           contentStyle: { backgroundColor: 'transparent' },
         }}
       />
+      <DonateNotificationBridge />
       <MilestoneAlerts />
       {qrOpen ? <QrOverlay /> : null}
     </ThemedBackground>

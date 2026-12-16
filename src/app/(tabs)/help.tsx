@@ -1,17 +1,20 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  Alert,
   Linking,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   View,
 } from 'react-native'
-import * as Clipboard from 'expo-clipboard'
+import { useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { buildDonateHumanText, TELLURION_DONATE } from '../../lib/donate'
+import { TELLURION_DONATE } from '../../lib/donate'
+import {
+  copyDonateAsync,
+  presentDonateChooser,
+  shareDonateAsync,
+} from '../../lib/donateActions'
 import { formatIbanDisplay } from '../../lib/sepa'
 import { Font } from '../../theme/fonts'
 import { BRAND } from '../../types'
@@ -45,27 +48,23 @@ const FAQS: { q: string; a: string }[] = [
 
 export default function HelpScreen() {
   const insets = useSafeAreaInsets()
+  const params = useLocalSearchParams<{ donate?: string }>()
   const [copied, setCopied] = useState(false)
+  const openedDonate = useRef(false)
 
-  const shareDonate = async () => {
-    try {
-      await Share.share({
-        message: buildDonateHumanText(),
-        title: 'FlohPay unterstützen',
-      })
-    } catch {
-      // dismissed
-    }
-  }
+  useEffect(() => {
+    if (params.donate !== '1' || openedDonate.current) return
+    openedDonate.current = true
+    const t = setTimeout(() => presentDonateChooser(), 350)
+    return () => clearTimeout(t)
+  }, [params.donate])
+
+  const shareDonate = () => void shareDonateAsync()
 
   const copyDonate = async () => {
-    await Clipboard.setStringAsync(buildDonateHumanText())
+    await copyDonateAsync()
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
-    Alert.alert(
-      'Kopiert',
-      'Überweisungsdaten und EPC-Text sind in der Zwischenablage — in der Banking-App einfügen.',
-    )
   }
 
   return (
@@ -100,10 +99,13 @@ export default function HelpScreen() {
         Zweck: {TELLURION_DONATE.purpose}
       </Text>
       <View style={styles.donateRow}>
-        <Pressable style={[styles.secondaryBtn, styles.donateBtn]} onPress={() => void shareDonate()}>
+        <Pressable style={[styles.secondaryBtn, styles.donateBtn]} onPress={shareDonate}>
           <Text style={styles.secondaryBtnText}>Teilen</Text>
         </Pressable>
-        <Pressable style={[styles.secondaryBtn, styles.donateBtn]} onPress={() => void copyDonate()}>
+        <Pressable
+          style={[styles.secondaryBtn, styles.donateBtn]}
+          onPress={() => void copyDonate()}
+        >
           <Text style={styles.secondaryBtnText}>{copied ? 'Kopiert' : 'Kopieren'}</Text>
         </Pressable>
       </View>

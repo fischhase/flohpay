@@ -45,6 +45,6 @@ export async function resetMilestoneDismissed(): Promise<void> {
 export function milestoneAlertCopy(tier: RevenueMilestone): { title: string; message: string } {
   return {
     title: `${tier} € Umsatz`,
-    message: `Glückwunsch — dein Kassenbuch hat insgesamt ${tier} € erreicht. Weiter so am Stand!`,
+    message: `Glückwunsch — dein Kassenbuch hat insgesamt ${tier} € erreicht. Weiter so am Stand! Du kannst FlohPay über „Unterstützen“ oder die Benachrichtigung mit einer Spende danken.`,
   }
 }

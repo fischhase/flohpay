@@ -26,7 +26,7 @@ function isExpoGo(): boolean {
 
 let handlerConfigured = false
 
-function ensureNotificationHandler(): void {
+export function ensureNotificationHandler(): void {
   if (handlerConfigured) return
   handlerConfigured = true
   try {
@@ -59,7 +59,7 @@ async function storeExpoPushToken(token: string): Promise<void> {
  * Ensure Android default channel exists. Soft-fails in Expo Go or if the
  * native NotificationManager is null (known Expo Go NPE).
  */
-async function ensureAndroidDefaultChannel(): Promise<boolean> {
+export async function ensureAndroidDefaultChannel(): Promise<boolean> {
   if (Platform.OS !== 'android') return true
   if (isExpoGo()) return false
   try {

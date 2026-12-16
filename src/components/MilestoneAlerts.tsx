@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Alert } from 'react-native'
 import { useApp } from '../context/AppContext'
+import { openDonateFlow } from '../lib/donateActions'
 import {
   loadMilestoneDismissed,
   milestoneAlertCopy,
@@ -9,8 +10,9 @@ import {
   totalSalesRevenue,
   type MilestoneDismissed,
 } from '../lib/milestones'
+import { scheduleMilestoneDonateNotification } from '../lib/milestoneNotify'
 
-/** Soft once-per-tier Alert when total sales revenue crosses 50 / 200 / 500 €. */
+/** Soft once-per-tier Alert + local notification when total sales cross 50 / 200 / 500 €. */
 export function MilestoneAlerts() {
   const { sales, ready } = useApp()
   const [dismissed, setDismissed] = useState<MilestoneDismissed | null>(null)
@@ -45,14 +47,27 @@ export function MilestoneAlerts() {
 
     showing.current = true
     const { title, message } = milestoneAlertCopy(tier)
-    Alert.alert(title, message, [
+
+    const markDismissed = () => {
+      const next = { ...dismissed, [tier]: true }
+      setDismissed(next)
+      void saveMilestoneDismissed(next)
+      showing.current = false
+    }
+
+    void scheduleMilestoneDonateNotification({ tier, title, body: message })
+
+    Alert.alert(title, `${message}\n\nMöchtest du FlohPay unterstützen?`, [
       {
-        text: 'OK',
+        text: 'Später',
+        style: 'cancel',
+        onPress: markDismissed,
+      },
+      {
+        text: 'Unterstützen',
         onPress: () => {
-          const next = { ...dismissed, [tier]: true }
-          setDismissed(next)
-          void saveMilestoneDismissed(next)
-          showing.current = false
+          markDismissed()
+          openDonateFlow()
         },
       },
     ])
