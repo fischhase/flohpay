@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
+import { resetMilestoneDismissed } from '../lib/milestones'
 import {
   createSale,
   loadSales,
@@ -22,6 +23,8 @@ interface AppContextValue {
   setSettings: (next: Settings) => void
   patchSettings: (partial: Partial<Settings>) => void
   sales: Sale[]
+  deleteSale: (id: string) => void
+  clearAllSales: () => void
   amount: string
   setAmount: (v: string) => void
   purpose: string
@@ -29,6 +32,8 @@ interface AppContextValue {
   qrOpen: boolean
   openQr: () => void
   closeQr: (logSale: boolean) => void
+  /** Clear amount and restore purposeTemplate for the next sale. */
+  resetSale: () => void
 }
 
 const AppContext = createContext<AppContextValue | null>(null)
@@ -73,7 +78,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const deleteSale = useCallback((id: string) => {
+    setSales((prev) => {
+      const next = prev.filter((s) => s.id !== id)
+      void saveSales(next)
+      return next
+    })
+  }, [])
+
+  const clearAllSales = useCallback(() => {
+    setSales([])
+    void saveSales([])
+    void resetMilestoneDismissed()
+  }, [])
+
   const openQr = useCallback(() => setQrOpen(true), [])
+
+  const resetSale = useCallback(() => {
+    setAmount('')
+    setPurpose(settings.purposeTemplate)
+  }, [settings.purposeTemplate])
 
   const closeQr = useCallback(
     (logSale: boolean) => {
@@ -103,6 +127,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSettings,
       patchSettings,
       sales,
+      deleteSale,
+      clearAllSales,
       amount,
       setAmount,
       purpose,
@@ -110,6 +136,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       qrOpen,
       openQr,
       closeQr,
+      resetSale,
     }),
     [
       ready,
@@ -117,11 +144,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSettings,
       patchSettings,
       sales,
+      deleteSale,
+      clearAllSales,
       amount,
       purpose,
       qrOpen,
       openQr,
       closeQr,
+      resetSale,
     ],
   )
 

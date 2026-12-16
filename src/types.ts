@@ -28,10 +28,14 @@ export interface Sale {
 export const STORAGE_KEYS = {
   settings: 'flohpay.settings.v1',
   sales: 'flohpay.sales.v1',
+  milestones: 'flohpay.milestones.v1',
+  expoPushToken: 'flohpay.expoPushToken.v1',
 } as const
 
 export const BRAND = {
   cerulean: '#3EB1E5',
+  /** Light-blue mockup background */
+  sky: '#A8D1E7',
   deep: '#0B3A4F',
   mid: '#1677A0',
   soft: '#E8F7FC',
@@ -48,8 +52,8 @@ export const DEMO_SETTINGS: Settings = {
   avatarUri: null,
   purposeTemplate: 'Flohmarkt Beispiel',
   theme: {
-    backgroundColor: BRAND.cerulean,
-    accentColor: BRAND.white,
+    backgroundColor: BRAND.sky,
+    accentColor: BRAND.deep,
     backgroundImageUri: null,
   },
   isDemoData: true,
